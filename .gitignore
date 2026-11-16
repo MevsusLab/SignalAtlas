@@ -1,42 +1,28 @@
-# Environment & Virtualenv
+# Virtual environments
 .venv/
 venv/
 env/
-ENV/
 
-# Python bytecode & cache
+# Byte-compiled / optimized / cache files
 __pycache__/
 *.py[cod]
 *$py.class
-*.so
-
-# Testing & Coverage
-tests/
 .pytest_cache/
-.coverage
-htmlcov/
 
-# Data & State files
-*.json
-*.csv
-*.tsv
+# Tests & temporary recordings
+tests/
+*.mp4
+*.avi
+*.mov
+*.wav
 
-# Documents, Exports & Reports
-*.docx
+# User session exports and graphs
 *.pdf
+patient_history_graph.json
 *.log
-*.tmp
 
-# IDE & Editor settings
+# OS & Editor artifacts
+.DS_Store
+Thumbs.db
 .vscode/
 .idea/
-*.sublime-project
-*.sublime-workspace
-
-# OS artifacts
-Thumbs.db
-Desktop.ini
-.DS_Store
-
-# Notes
-/IDEA.md

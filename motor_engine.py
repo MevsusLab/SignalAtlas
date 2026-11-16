@@ -1,4 +1,4 @@
-# подсчет параметров теппинга пальцев
+5# подсчет параметров теппинга пальцев
 
 import numpy as np
 from scipy.signal import find_peaks, savgol_filter
