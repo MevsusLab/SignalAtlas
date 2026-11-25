@@ -15,7 +15,8 @@ from PyQt6.QtWidgets import (
     QFileDialog, QPlainTextEdit, QScrollBar
 )
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal, QPoint
-from PyQt6.QtGui import QFont, QColor, QImage, QPixmap
+from PyQt6.QtGui import QFont, QColor, QIcon, QImage, QPixmap
+from branding import ICON_FILE, LOGO_FILE
 from tremor_engine import TremorEngine
 from capture_worker import ProcessCaptureWorker as CaptureWorker
 from protocol_panel import ProtocolPanel, FacialProtocolPanel, RPPGProtocolPanel, VoiceProtocolPanel, WARNING_TRANSLATIONS
@@ -344,9 +345,20 @@ class NavBar(QWidget):
         lay = QHBoxLayout(self)
         lay.setContentsMargins(12, 0, 12, 0)
         lay.setSpacing(0)
-        brand = QLabel("SignalAtlas")
-        brand.setFont(f_sans(10, True))
-        brand.setStyleSheet("color: #FFFFFF; border: none; letter-spacing: 2px;")
+        brand = QLabel()
+        brand.setAccessibleName("SignalAtlas")
+        brand.setFixedSize(136, 28)
+        brand.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        brand.setStyleSheet("background-color: #FFFFFF; color: #0F172A; border-radius: 4px;")
+        logo = QPixmap(str(LOGO_FILE))
+        if logo.isNull():
+            brand.setText("SignalAtlas")
+        else:
+            ratio = self.devicePixelRatioF()
+            logo = logo.scaled(round(124 * ratio), round(22 * ratio),
+                               Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            logo.setDevicePixelRatio(ratio)
+            brand.setPixmap(logo)
         lay.addWidget(brand)
         sep = QLabel("|")
         sep.setFont(f_sans(10))
@@ -398,7 +410,7 @@ class NavBar(QWidget):
             }
         """)
         lay.addWidget(self.patient_drawer_button)
-        ver = QLabel("v0.1.0-alpha")
+        ver = QLabel("v0.1.0-preview.3")
         ver.setFont(f_mono(8))
         ver.setStyleSheet("color: #94A3B8; background: transparent; border: none;")
         lay.addWidget(ver)
@@ -3370,6 +3382,7 @@ if __name__ == "__main__":
     multiprocessing.freeze_support()
     app = QApplication(sys.argv)
     app.setApplicationName("SignalAtlas")
+    app.setWindowIcon(QIcon(str(ICON_FILE)))
     app.setStyle("Fusion")
     window = MainWindow()
     window.show()

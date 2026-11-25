@@ -7,6 +7,8 @@ from PyQt6.QtGui import QFont, QTextDocument
 from PyQt6.QtPrintSupport import QPrinter
 from PyQt6.QtWidgets import QFileDialog, QFrame, QHBoxLayout, QLabel, QMessageBox, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
+from branding import add_report_logo
+
 
 jitter_reference = 1.04
 shimmer_reference = 3.81
@@ -340,6 +342,7 @@ class ProtocolPanel(QFrame):
                 document = QTextDocument()
                 document.setDefaultFont(QFont('Consolas', 9))
                 document.setPlainText(self.report)
+                add_report_logo(document)
                 document.print(printer)
                 if not output.is_file() or output.stat().st_size == 0:
                     raise OSError('PDF output was not created')

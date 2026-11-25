@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import (QComboBox, QFileDialog, QFrame, QGraphicsRectItem, 
 
 from session_diagnostics import BIOMARKERS, HYPOTHESES, MODULE_NAMES, ontology
 from patient_graph import TemporalPatientGraph
+from branding import add_report_logo
 
 
 cdss_disclaimer = (
@@ -629,6 +630,7 @@ class CDSSDashboard(QWidget):
             document = QTextDocument()
             document.setDefaultFont(QFont('Segoe UI', 9))
             document.setHtml('<pre style="white-space:pre-wrap">' + escape(report) + '</pre>')
+            add_report_logo(document)
             document.print(printer)
             if not output.is_file() or output.stat().st_size == 0:
                 raise OSError('PDF не создан.')
