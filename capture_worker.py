@@ -36,6 +36,41 @@ CAMERA_STALL_TIMEOUT = camera_stall_timeout
 HAND_CONNECTIONS = hand_connections
 
 
+def open_camera(cancelled, *, buffer_size=None):
+    # Some Windows drivers open successfully but cannot deliver frames through MSMF.
+    backends = (cv2.CAP_DSHOW, cv2.CAP_MSMF) if os.name == "nt" else (cv2.CAP_ANY,)
+    opened = False
+    for backend in backends:
+        if cancelled():
+            return None
+        camera = cv2.VideoCapture()
+        ready = False
+        try:
+            if not camera.open(0, backend):
+                continue
+            opened = True
+            camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+            camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+            camera.set(cv2.CAP_PROP_FPS, 30)
+            if buffer_size is not None:
+                camera.set(cv2.CAP_PROP_BUFFERSIZE, buffer_size)
+            for _ in range(3):
+                if cancelled():
+                    return None
+                ok, frame = camera.read()
+                if ok and frame is not None and frame.size:
+                    ready = True
+                    return camera
+        except cv2.error:
+            continue
+        finally:
+            if not ready:
+                camera.release()
+    if opened:
+        raise OSError("Камера открылась, но не передаёт кадры. Проверьте, работает ли она в другом приложении.")
+    raise OSError("Не удалось открыть камеру. Проверьте подключение и разрешение на доступ к камере.")
+
+
 def ensure_model(cancelled):
     # загрузка нейросетевой модели кисти при необходимости
     if cancelled():
@@ -136,14 +171,9 @@ class CaptureWorker(QThread):
                 return
             self.status.emit("CAM OPENING")
             self._set_phase("camera opening")
-            capture = cv2.VideoCapture(0)
-            if self.isInterruptionRequested():
+            capture = open_camera(self.isInterruptionRequested)
+            if capture is None:
                 return
-            if not capture.isOpened():
-                raise OSError("Camera could not be opened")
-            capture.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-            capture.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
-            capture.set(cv2.CAP_PROP_FPS, 30)
             self.status.emit("CAM READY")
             self.status.emit("PREPARING: Hold one hand still in view for 2 seconds.")
             last_frame = time.perf_counter()

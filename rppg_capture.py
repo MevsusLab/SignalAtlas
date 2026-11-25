@@ -9,7 +9,7 @@ from mediapipe.tasks.python import BaseOptions
 from mediapipe.tasks.python.vision import FaceLandmarker, FaceLandmarkerOptions, RunningMode
 from PyQt6.QtCore import QCoreApplication, QThread
 
-from capture_worker import ProcessCaptureWorker
+from capture_worker import ProcessCaptureWorker, open_camera
 from face_capture import MODEL_PATH, ensure_face_model, head_pose
 
 
@@ -91,12 +91,9 @@ class RPPGSession(QThread):
                 num_faces=2, output_facial_transformation_matrixes=True, min_face_detection_confidence=0.6,
             ))
             self.phase_change('camera opening')
-            camera = cv2.VideoCapture(0)
-            if not camera.isOpened():
-                raise OSError('Camera could not be opened')
-            camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-            camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
-            camera.set(cv2.CAP_PROP_FPS, 30)
+            camera = open_camera(self.isInterruptionRequested)
+            if camera is None:
+                return
             opened = last_frame = time.perf_counter()
             first = None
             steady = anchor = anchor_span = None

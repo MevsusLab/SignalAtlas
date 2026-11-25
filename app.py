@@ -431,8 +431,8 @@ class StatusBar(QWidget):
         lay.setSpacing(16)
         self.badges = {}
         for name, state, color in [
-            ("CAM", "DISCONNECTED", TEXT_MUTED),
-            ("MIC", "DISCONNECTED", TEXT_MUTED),
+            ("CAM", "STANDBY", TEXT_MUTED),
+            ("MIC", "STANDBY", TEXT_MUTED),
             ("MEDIAPIPE", "NOT LOADED", TEXT_MUTED),
             ("DSP", "STANDBY", TEXT_MUTED),
         ]:
@@ -848,7 +848,7 @@ class TremorPage(QWidget):
         self.btn_video.setEnabled(self.worker is None and not self._closing)
         self.btn_stop.setEnabled(False)
         if self.status_bar:
-            self.status_bar.update_badge("CAM", "DISCONNECTED", TEXT_MUTED)
+            self.status_bar.update_badge("CAM", "STANDBY", TEXT_MUTED)
             self.status_bar.update_badge("MEDIAPIPE", "NOT LOADED", TEXT_MUTED)
             self.status_bar.update_badge("DSP", "STANDBY", TEXT_MUTED)
         self.video_label.clear()
@@ -969,7 +969,7 @@ class TremorPage(QWidget):
             self.btn_stop.setEnabled(False)
             worker.deleteLater()
             if self.status_bar:
-                self.status_bar.update_badge("CAM", "DISCONNECTED", TEXT_MUTED)
+                self.status_bar.update_badge("CAM", "STANDBY", TEXT_MUTED)
                 self.status_bar.update_badge("MEDIAPIPE", "NOT LOADED", TEXT_MUTED)
             self.capture_finished.emit()
 
@@ -1475,7 +1475,7 @@ class FacialPage(QWidget):
             self.upload_video.setEnabled(not self.closing)
             self.stop.setEnabled(False)
             if self.status_bar:
-                self.status_bar.update_badge('CAM', 'DISCONNECTED', TEXT_MUTED)
+                self.status_bar.update_badge('CAM', 'STANDBY', TEXT_MUTED)
                 self.status_bar.update_badge('MEDIAPIPE', 'NOT LOADED', TEXT_MUTED)
             self.capture_finished.emit()
 
@@ -1798,7 +1798,7 @@ class MotorPage(QWidget):
             self.upload_video.setEnabled(not self.closing)
             self.stop.setEnabled(False)
             if self.status_bar:
-                self.status_bar.update_badge('CAM', 'DISCONNECTED', TEXT_MUTED)
+                self.status_bar.update_badge('CAM', 'STANDBY', TEXT_MUTED)
                 self.status_bar.update_badge('MEDIAPIPE', 'NOT LOADED', TEXT_MUTED)
             self.capture_finished.emit()
 
@@ -2118,7 +2118,7 @@ class RPPGPage(QWidget):
             self.upload_video.setEnabled(not self.closing)
             self.stop.setEnabled(False)
             if self.status_bar:
-                self.status_bar.update_badge('CAM', 'DISCONNECTED', TEXT_MUTED)
+                self.status_bar.update_badge('CAM', 'STANDBY', TEXT_MUTED)
                 self.status_bar.update_badge('MEDIAPIPE', 'NOT LOADED', TEXT_MUTED)
             self.capture_finished.emit()
 
@@ -2940,7 +2940,7 @@ class AACPage(QWidget):
             self.btn_calibrate.setEnabled(False)
             self.btn_stop_tracking.setEnabled(False)
             if self.status_bar:
-                self.status_bar.update_badge('CAM', 'DISCONNECTED', TEXT_MUTED)
+                self.status_bar.update_badge('CAM', 'STANDBY', TEXT_MUTED)
                 self.status_bar.update_badge('MEDIAPIPE', 'NOT LOADED', TEXT_MUTED)
             error = self.tracking_error or worker.error
             if error:
@@ -3211,7 +3211,7 @@ class VoicePage(QWidget):
             self.upload.setEnabled(not self.closing)
             self.stop.setEnabled(False)
             if self.status_bar:
-                self.status_bar.update_badge('MIC', 'DISCONNECTED', TEXT_MUTED)
+                self.status_bar.update_badge('MIC', 'STANDBY', TEXT_MUTED)
             self.capture_finished.emit()
 
     def _render(self, result):
@@ -3262,7 +3262,7 @@ class VoicePage(QWidget):
 class MainWindow(QMainWindow):
     def __init__(self, patient_graph=None):
         super().__init__()
-        self.setWindowTitle("SignalAtlas — Интеллектуальная система цифровой нейродиагностики и мониторинговых модулей")
+        self.setWindowTitle("SignalAtlas")
         self.setMinimumSize(1200, 750)
         self.resize(1400, 860)
         self.setStyleSheet(f"QMainWindow {{ background: {BG}; }}")

@@ -12,7 +12,7 @@ from mediapipe.tasks.python import BaseOptions
 from mediapipe.tasks.python.vision import FaceLandmarker, FaceLandmarkerOptions, RunningMode
 from PyQt6.QtCore import QCoreApplication, QThread
 
-from capture_worker import CAMERA_STALL_TIMEOUT, CAMERA_STARTUP_TIMEOUT, ProcessCaptureWorker
+from capture_worker import CAMERA_STALL_TIMEOUT, CAMERA_STARTUP_TIMEOUT, ProcessCaptureWorker, open_camera
 from face_capture import MODEL_PATH, ensure_face_model
 from gaze_engine import GazeSignalFilter, gaze_features, tracking_features
 
@@ -98,13 +98,9 @@ class CameraFrames:
         try:
             if self.stop.is_set():
                 return
-            camera = cv2.VideoCapture(0)
-            if not camera.isOpened():
-                raise OSError('Камеру открыть не удалось.')
-            camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-            camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
-            camera.set(cv2.CAP_PROP_FPS, 30)
-            camera.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+            camera = open_camera(self.stop.is_set, buffer_size=1)
+            if camera is None:
+                return
             previous = time.perf_counter()
             has_frame = False
             while not self.stop.is_set():

@@ -10,7 +10,7 @@ from mediapipe.tasks.python import BaseOptions
 from mediapipe.tasks.python.vision import HandLandmarker, HandLandmarkerOptions, RunningMode
 
 from capture_worker import (ProcessCaptureWorker, HAND_MODEL_PATH, HAND_CONNECTIONS,
-                            ensure_model, CAMERA_STARTUP_TIMEOUT, CAMERA_STALL_TIMEOUT)
+                            ensure_model, open_camera, CAMERA_STARTUP_TIMEOUT, CAMERA_STALL_TIMEOUT)
 from motor_engine import finger_separation
 from video_capture import validate_video, source_timestamp, _preview, _packet
 
@@ -53,13 +53,14 @@ def _motor_process(connection, stop, duration, preparation_duration, path=''):
         if stop.is_set():
             return
         phase('video decoding' if path else 'camera opening')
-        capture = cv2.VideoCapture(str(source) if path else 0)
-        if not capture.isOpened():
-            raise OSError('Не удалось открыть видеофайл.' if path else 'Не удалось открыть камеру.')
-        if not path:
-            capture.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-            capture.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
-            capture.set(cv2.CAP_PROP_FPS, 30)
+        if path:
+            capture = cv2.VideoCapture(str(source))
+            if not capture.isOpened():
+                raise OSError('Не удалось открыть видеофайл.')
+        else:
+            capture = open_camera(stop.is_set)
+            if capture is None:
+                return
         opened = last_arrival = time.perf_counter()
         preview_start = ready_since = None
         frame_index = 0
