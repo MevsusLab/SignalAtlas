@@ -311,7 +311,7 @@ class ProtocolPanel(QFrame):
             metrics.append(f"Отсчётов: {results['samples']}")
         source = f"Источник: видеофайл {results['source_file']}" if results.get('source') == 'video' else ''
         self.report = self._compose_report(
-            'TechnoMedNeuro / ОТЧЁТ ОБ ИССЛЕДОВАНИИ ДВИЖЕНИЙ КИСТИ', '\n'.join(metrics),
+            'SignalAtlas / ОТЧЁТ ОБ ИССЛЕДОВАНИИ ДВИЖЕНИЙ КИСТИ', '\n'.join(metrics),
             status, detail, limitation, action, source,
         )
         self.assessment_completed.emit(results)
@@ -443,7 +443,7 @@ class FacialProtocolPanel(ProtocolPanel):
             )
         source = f"Источник: видеофайл {results['source_file']}" if results.get('source') == 'video' else ''
         self.report = self._compose_report(
-            'TechnoMedNeuro / ОТЧЁТ ОБ ИССЛЕДОВАНИИ СИММЕТРИИ ЛИЦА', '\n'.join(metrics),
+            'SignalAtlas / ОТЧЁТ ОБ ИССЛЕДОВАНИИ СИММЕТРИИ ЛИЦА', '\n'.join(metrics),
             status, detail, limitation, action, source,
         )
         self.assessment_completed.emit(results)
@@ -550,7 +550,7 @@ class RPPGProtocolPanel(ProtocolPanel):
             f"Наибольший пропуск: {_num(results['max_gap'], 3)} с; разрешение спектра: {_num(results['resolution_bpm'], 1)} уд/мин",
         ]
         self.report = self._compose_report(
-            'TechnoMedNeuro / ОТЧЁТ ОБ ИССЛЕДОВАНИИ ПУЛЬСА rPPG', '\n'.join(line for line in metrics if line),
+            'SignalAtlas / ОТЧЁТ ОБ ИССЛЕДОВАНИИ ПУЛЬСА rPPG', '\n'.join(line for line in metrics if line),
             status, detail, limitation, action,
         )
         self.assessment_completed.emit(results)
@@ -647,7 +647,7 @@ class VoiceProtocolPanel(ProtocolPanel):
         else:
             metrics += '\nИсточник: запись с микрофона'
         self.report = '\n\n'.join([
-            'TechnoMedNeuro / ОТЧЁТ ОБ АКУСТИЧЕСКОМ ИССЛЕДОВАНИИ ГОЛОСА',
+            'SignalAtlas / ОТЧЁТ ОБ АКУСТИЧЕСКОМ ИССЛЕДОВАНИИ ГОЛОСА',
             f'Дата и время записи: {_timestamp()}',
             metrics,
             'Алгоритмы: Praat через Parselmouth (высота тона, периоды, вариации, гармоничность); librosa YIN, STFT, MFCC.',

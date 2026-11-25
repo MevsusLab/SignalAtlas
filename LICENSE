@@ -1,6 +1,6 @@
 All Rights Reserved
 
-Copyright (c) 2026 MevsusLab Andrey Goncharov (Гончаров Андрей), KebiLab Alexandr Kebikov (Александр Кебиков),SilEdge Nikita Silin (Силин Никита) / TechnoMedNeuro
+Copyright (c) 2026 MevsusLab Andrey Goncharov (Гончаров Андрей), KebiLab Alexandr Kebikov (Александр Кебиков),SilEdge Nikita Silin (Силин Никита) / SignalAtlas
 
 All rights are reserved. No license or other rights to use, copy, modify,
 distribute, sublicense, or sell this software or its documentation are granted
@@ -18,7 +18,7 @@ MEDICAL & RESEARCH DISCLAIMER / МЕДИЦИНСКОЕ ПРЕДУПРЕЖДЕН�
 ================================================================================
 
 1. English:
-The "TechnoMedNeuro" software suite is an educational, scientific, and research
+The "SignalAtlas" software suite is an educational, scientific, and research
 prototype developed for contactless neurological biomarker quantification,
 clinical decision support (CDSS) modeling, and assistive communication (AAC).
 It is NOT a certified medical device and is NOT intended to replace professional
@@ -27,7 +27,7 @@ provider. All calculated metrics, spectral parameters, and graph-based syndrome
 hypotheses are provided strictly for informational and research purposes.
 
 2. Русский:
-Программный комплекс «TechnoMedNeuro» является образовательным и
+Программный комплекс «SignalAtlas» является образовательным и
 научно-исследовательским прототипом, предназначенным для бесконтактной оценки
 неврологических биомаркеров, моделирования поддержки принятия клинических
 решений (CDSS) и вспомогательной коммуникации (AAC). Он НЕ является

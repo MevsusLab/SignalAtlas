@@ -87,7 +87,7 @@ class MotorProtocolPanel(ProtocolPanel):
         source = ('Источник: видеофайл ' + results['source_file'] if results.get('source') == 'video'
                   else 'Источник: веб-камера')
         self.report = self._compose_report(
-            'TechnoMedNeuro / МОТОРИКА ПАЛЬЦЕВ / ТЕСТ UPDRS 3.4', metrics,
+            'SignalAtlas / МОТОРИКА ПАЛЬЦЕВ / ТЕСТ UPDRS 3.4', metrics,
             title, analysis, quality + '\n\n' + motor_disclaimer, action, source,
         )
         self.assessment_completed.emit(results)

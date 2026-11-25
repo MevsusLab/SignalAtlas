@@ -344,7 +344,7 @@ class NavBar(QWidget):
         lay = QHBoxLayout(self)
         lay.setContentsMargins(12, 0, 12, 0)
         lay.setSpacing(0)
-        brand = QLabel("TECHNOMEDNEURO")
+        brand = QLabel("SignalAtlas")
         brand.setFont(f_sans(10, True))
         brand.setStyleSheet("color: #FFFFFF; border: none; letter-spacing: 2px;")
         lay.addWidget(brand)
@@ -500,7 +500,7 @@ class DashboardPage(QWidget):
         info_grid = QGridLayout()
         info_grid.setSpacing(4)
         for r, (k, v) in enumerate([
-            ("Система", "TechnoMedNeuro Screening Suite"),
+            ("Система", "SignalAtlas"),
             ("Версия", "0.1.0-alpha"),
             ("Бэкенд", "MediaPipe + SciPy DSP"),
             ("Ввод", "USB-вебкамера + микрофон"),
@@ -3262,7 +3262,7 @@ class VoicePage(QWidget):
 class MainWindow(QMainWindow):
     def __init__(self, patient_graph=None):
         super().__init__()
-        self.setWindowTitle("TechnoMedNeuro — Интеллектуальная система цифровой нейродиагностики и мониторинговых модулей")
+        self.setWindowTitle("SignalAtlas — Интеллектуальная система цифровой нейродиагностики и мониторинговых модулей")
         self.setMinimumSize(1200, 750)
         self.resize(1400, 860)
         self.setStyleSheet(f"QMainWindow {{ background: {BG}; }}")
@@ -3369,6 +3369,7 @@ if __name__ == "__main__":
     import multiprocessing
     multiprocessing.freeze_support()
     app = QApplication(sys.argv)
+    app.setApplicationName("SignalAtlas")
     app.setStyle("Fusion")
     window = MainWindow()
     window.show()
