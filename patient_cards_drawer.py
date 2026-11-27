@@ -6,6 +6,8 @@ from PyQt6.QtGui import QColor, QFont, QPainter, QPen, QBrush
 from PyQt6.QtWidgets import (QDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
                             QMessageBox, QPushButton, QScrollArea, QVBoxLayout, QWidget)
 
+from tapping_review import TappingReviewDialog
+
 
 class MiniPatientGraphWidget(QWidget):
     def __init__(self, topology=None, parent=None):
@@ -288,6 +290,7 @@ class PasswordPromptDialog(QDialog):
 
 class PatientGraphCard(QFrame):
     activated = pyqtSignal(str)
+    tapping_requested = pyqtSignal(str, str)
     show_full_graph_requested = pyqtSignal(str)
     unlocked_changed = pyqtSignal(str, bool)
 
@@ -380,6 +383,15 @@ class PatientGraphCard(QFrame):
         self.activate_button.clicked.connect(lambda: self.activated.emit(self.patient_id))
         actions.addWidget(self.activate_button)
 
+        tapping_actions = QHBoxLayout()
+        start_tapping = QPushButton('Таппинг обеих рук')
+        start_tapping.clicked.connect(self._start_tapping)
+        tapping_actions.addWidget(start_tapping)
+        review_tapping = QPushButton('Динамика таппинга')
+        review_tapping.clicked.connect(self._review_tapping)
+        tapping_actions.addWidget(review_tapping)
+        actions.addLayout(tapping_actions)
+
         self.show_dashboard_button = QPushButton('Показать полный граф на дашборде')
         self.show_dashboard_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.show_dashboard_button.clicked.connect(lambda: self.show_full_graph_requested.emit(self.patient_id))
@@ -461,6 +473,15 @@ class PatientGraphCard(QFrame):
                 break
             else:
                 dlg.set_error('Неверный пароль доступа к графу пациента')
+
+    def _start_tapping(self):
+        if self.is_unlocked:
+            self.tapping_requested.emit(self.patient_id, self.name_label.text())
+
+    def _review_tapping(self):
+        if self.is_unlocked:
+            visits = self.patient_graph.tapping_visits(self.patient_id)
+            TappingReviewDialog(self.name_label.text(), visits, self).exec()
 
     def unlock(self, password):
         if self.patient_graph.verify_password(self.patient_id, password):
@@ -674,6 +695,7 @@ class PatientCardsDrawer(QFrame):
                 card.is_unlocked = True
                 card.refresh()
             card.activated.connect(self._on_card_activated)
+            card.tapping_requested.connect(self._on_tapping_requested)
             card.show_full_graph_requested.connect(self._on_card_show_full_graph)
             card.unlocked_changed.connect(self._on_card_unlocked_changed)
             self.cards_layout.insertWidget(self.cards_layout.count() - 1, card)
@@ -733,11 +755,23 @@ class PatientCardsDrawer(QFrame):
                 win.nav.set_active(0)
         self.sync_active_patient(patient_id)
 
+    def _on_tapping_requested(self, patient_id, label):
+        win = self.window()
+        win.switch_page(6)
+        if win.stack.currentWidget() is not win.motor_page or win.motor_page.worker is not None:
+            QMessageBox.information(self, 'Таппинг обеих рук', 'Завершите текущую запись перед запуском.')
+            return
+        win.motor_page.begin_tapping_pilot(patient_id, label)
+        self.close_drawer()
+
     def _on_card_unlocked_changed(self, patient_id, unlocked):
         if unlocked:
             self.unlocked_patients.add(patient_id)
         else:
             self.unlocked_patients.discard(patient_id)
+            motor_page = getattr(self.window(), 'motor_page', None)
+            if motor_page and motor_page.pilot_patient_id == patient_id:
+                motor_page.end_tapping_pilot()
         if self.cdss and self.cdss.graph_mode == 'HISTORY':
             self.cdss._render_history_graph()
 

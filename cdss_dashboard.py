@@ -11,9 +11,9 @@ from PyQt6.QtWidgets import (QComboBox, QFileDialog, QFrame, QGraphicsRectItem, 
                             QGraphicsSimpleTextItem, QGraphicsView, QHBoxLayout, QLabel,
                             QMessageBox, QProgressBar, QPushButton, QScrollArea, QVBoxLayout, QWidget)
 
+from branding import APP_NAME, add_report_logo
 from session_diagnostics import BIOMARKERS, HYPOTHESES, MODULE_NAMES, ontology
 from patient_graph import TemporalPatientGraph
-from branding import add_report_logo
 
 
 cdss_disclaimer = (
@@ -34,7 +34,7 @@ def fmt(value):
 
 
 def summary_text(result, patient_label=None, trajectory=None, twins=None):
-    lines = ['TecnoMedNeuro / СВОДНЫЙ МУЛЬТИМОДАЛЬНЫЙ ОТЧЁТ', score_note,
+    lines = [f'{APP_NAME} / СВОДНЫЙ МУЛЬТИМОДАЛЬНЫЙ ОТЧЁТ', score_note,
              'Состояние: ' + result['status'], '']
     if patient_label:
         lines += [f'Пациент: {patient_label}', '']

@@ -3,6 +3,7 @@ import os
 import re
 import time
 import traceback
+from datetime import datetime
 import numpy as np
 import matplotlib
 matplotlib.use('QtAgg')
@@ -12,7 +13,7 @@ from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel, QPushButton, QStackedWidget, QFrame, QGridLayout,
     QSizePolicy, QProgressBar, QTableWidget, QTableWidgetItem, QHeaderView, QComboBox,
-    QFileDialog, QPlainTextEdit, QScrollBar
+    QFileDialog, QLineEdit, QPlainTextEdit, QScrollBar
 )
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal, QPoint
 from PyQt6.QtGui import QFont, QColor, QIcon, QImage, QPixmap
@@ -39,7 +40,7 @@ from gaze_engine import (DwellEngine, DwellState, GazeTargeting, fit_gaze_classi
 from aac_speech import SpeechWorker
 from phrase_graph import PhraseGraph, ROOT_WORDS
 from motor_capture import MotorCaptureWorker, MOTOR_VIDEO_FILTER
-from motor_engine import analyze_tapping, motor_band
+from motor_engine import analyze_tapping, motor_band, TAPPING_HANDS, TAPPING_PILOT_TAPS
 from motor_protocol import MotorProtocolPanel, MOTOR_DISCLAIMER
 from dashboard_catalog import DashboardCatalog
 from session_diagnostics import SessionDiagnostics
@@ -1532,7 +1533,7 @@ class FacialPage(QWidget):
 class MotorPage(QWidget):
     capture_finished = pyqtSignal()
 
-    def __init__(self, status_bar=None):
+    def __init__(self, status_bar=None, patient_graph=None):
         super().__init__()
         self.status_bar = status_bar
         self.worker = None
@@ -1541,6 +1542,11 @@ class MotorPage(QWidget):
         self.cancelled = self.closing = self._reset_pending = False
         self.capture_error = ''
         self.source_kind, self.source_path = 'camera', ''
+        self.patient_graph = patient_graph
+        self.pilot_patient_id = None
+        self.pilot_results = {}
+        self.pilot_hand = None
+        self.pilot_started = False
         self.last_plot = 0.0
         self.timer = QTimer(self)
         self.timer.timeout.connect(self._poll)
@@ -1548,11 +1554,11 @@ class MotorPage(QWidget):
         layout.setContentsMargins(12, 8, 12, 8)
         layout.setSpacing(8)
         header = QHBoxLayout()
-        title = QLabel('МОТОРИКА / ОЦЕНКА БРАДИКИНЕЗИИ (ТЕСТ UPDRS 3.4)')
-        title.setFont(f_sans(13, True))
-        title.setStyleSheet(f'color: {TEXT};')
-        title.setWordWrap(True)
-        header.addWidget(title, 1)
+        self.title = QLabel('МОТОРИКА / ОЦЕНКА БРАДИКИНЕЗИИ (ТЕСТ UPDRS 3.4)')
+        self.title.setFont(f_sans(13, True))
+        self.title.setStyleSheet(f'color: {TEXT};')
+        self.title.setWordWrap(True)
+        header.addWidget(self.title, 1)
         self.badge = make_status_badge('IDLE', TEXT_MUTED)
         header.addWidget(self.badge)
         layout.addLayout(header)
@@ -1561,6 +1567,31 @@ class MotorPage(QWidget):
         subtitle.setStyleSheet(f'color: {TEXT_DIM};')
         subtitle.setWordWrap(True)
         layout.addWidget(subtitle)
+        self.pilot_controls = QWidget()
+        pilot_layout = QVBoxLayout(self.pilot_controls)
+        pilot_layout.setContentsMargins(0, 0, 0, 0)
+        self.pilot_status = QLabel()
+        self.pilot_status.setTextFormat(Qt.TextFormat.PlainText)
+        self.pilot_status.setWordWrap(True)
+        pilot_layout.addWidget(self.pilot_status)
+        pilot_actions = QHBoxLayout()
+        pilot_actions.addWidget(QLabel('Минут с последнего приёма на начало пробы'))
+        self.medication_minutes = QLineEdit()
+        self.medication_minutes.setPlaceholderText('Необязательно')
+        self.medication_minutes.setMaxLength(6)
+        pilot_actions.addWidget(self.medication_minutes)
+        self.save_pilot = cmd_button('СОХРАНИТЬ ОБЕ РУКИ')
+        self.save_pilot.clicked.connect(self._save_pilot_visit)
+        pilot_actions.addWidget(self.save_pilot)
+        exit_pilot = cmd_button('ВЫЙТИ ИЗ ПИЛОТА', primary=False)
+        exit_pilot.clicked.connect(self.end_tapping_pilot)
+        pilot_actions.addWidget(exit_pilot)
+        pilot_layout.addLayout(pilot_actions)
+        self.pilot_feedback = QLabel()
+        self.pilot_feedback.setWordWrap(True)
+        pilot_layout.addWidget(self.pilot_feedback)
+        layout.addWidget(self.pilot_controls)
+        self.pilot_controls.hide()
         body = QHBoxLayout()
         body.setSpacing(8)
         left = QVBoxLayout()
@@ -1605,7 +1636,7 @@ class MotorPage(QWidget):
         body.addLayout(left, 3)
         right = QVBoxLayout()
         right.setSpacing(8)
-        index_panel, index_layout = panel('ИНДЕКС МОТОРИКИ И ЗАМЕДЛЕНИЯ')
+        index_panel, index_layout = panel('ТЕМП И ИЗМЕНЕНИЕ АМПЛИТУДЫ')
         index_grid = QGridLayout()
         index_grid.setSpacing(2)
         self.frequency = MetricDisplay('Частота тапов', '---', 'Гц')
@@ -1662,6 +1693,49 @@ class MotorPage(QWidget):
     def _show_protocol(self):
         self.protocol_panel.reveal()
 
+    def begin_tapping_pilot(self, patient_id, label):
+        if self.worker is not None or self.closing:
+            return
+        self.pilot_patient_id = patient_id
+        self.title.setText('МОТОРИКА / ДВУСТОРОННИЙ ТАППИНГ')
+        self.pilot_status.setText(f'Двусторонний таппинг · Пациент: {label}')
+        self._reset()
+        self.pilot_controls.show()
+
+    def end_tapping_pilot(self):
+        if self.pilot_patient_id is not None:
+            self.pilot_patient_id = None
+            self.title.setText('МОТОРИКА / ОЦЕНКА БРАДИКИНЕЗИИ (ТЕСТ UPDRS 3.4)')
+            self.pilot_controls.hide()
+            self._reset()
+
+    def _next_pilot_hand(self):
+        return next((side for side in TAPPING_HANDS if side not in self.pilot_results), None)
+
+    def _update_capture_controls(self):
+        idle = self.worker is None and not self.closing
+        pilot = self.pilot_patient_id is not None
+        side = self._next_pilot_hand() if pilot else None
+        self.start.setText(f'НАЧАТЬ: {TAPPING_HANDS[side].upper()} РУКА' if side else 'НАЧАТЬ ТЕСТ МОТОРИКИ')
+        self.start.setVisible(not pilot or side is not None)
+        self.start.setEnabled(idle and (not pilot or side is not None))
+        self.upload_video.setVisible(not pilot)
+        self.upload_video.setEnabled(idle and not pilot)
+        self.save_pilot.setEnabled(idle and pilot and side is None)
+
+    def _save_pilot_visit(self):
+        if not self.save_pilot.isEnabled():
+            return
+        try:
+            value = self.medication_minutes.text().strip()
+            minutes = int(value) if value else None
+            self.patient_graph.save_tapping_visit(self.pilot_patient_id, self.pilot_results, minutes)
+        except (ValueError, KeyError, OSError) as exc:
+            self.pilot_feedback.setText(f'Не удалось сохранить пробу. {exc}')
+            return
+        self._reset()
+        self.pilot_feedback.setText('Обе руки сохранены. Откройте в карточке пациента «Динамика таппинга».')
+
     def _start(self):
         self._start_source()
 
@@ -1675,15 +1749,20 @@ class MotorPage(QWidget):
     def _start_source(self, path=''):
         if self.worker is not None or self.closing:
             return
-        self._reset()
+        side = self._next_pilot_hand() if self.pilot_patient_id is not None else None
+        if self.pilot_patient_id is not None and (path or not side):
+            return
+        self._reset_capture()
+        self.pilot_hand = side
+        self.pilot_started = False
         self.cancelled = self._reset_pending = False
         self.source_kind, self.source_path = ('video', str(path)) if path else ('camera', '')
-        self.worker = MotorCaptureWorker(path=path, parent=self)
+        options = {'expected_hand': side} if side else {}
+        self.worker = MotorCaptureWorker(path=path, parent=self, **options)
         self.worker.finished.connect(self._finished)
         self.worker.failed.connect(self._capture_failed)
         self.worker.status.connect(self._capture_status)
-        self.start.setEnabled(False)
-        self.upload_video.setEnabled(False)
+        self._update_capture_controls()
         self.stop.setEnabled(True)
         self.guidance.setText('Проверка видео и запуск модели кисти…' if path else 'Запуск камеры и модели кисти…')
         set_badge(self.badge, 'STARTING', AMBER)
@@ -1699,6 +1778,12 @@ class MotorPage(QWidget):
             set_badge(self.badge, 'STOPPING', AMBER)
 
     def _reset(self):
+        self.pilot_results.clear()
+        self.medication_minutes.clear()
+        self.pilot_feedback.clear()
+        self._reset_capture()
+
+    def _reset_capture(self):
         self._stop()
         self._reset_pending = self.worker is not None
         self._restore_video()
@@ -1713,10 +1798,16 @@ class MotorPage(QWidget):
             metric.set_value('---', TEXT)
         self.verdict.setText('Данные появятся после завершённой пробы.')
         self.quality.setText('Нормирование: расстояние 4–8 / длина ладони 0–9.')
-        self.guidance.setText('Одна кисть ладонью к камере. Максимально быстро и широко раскрывайте и смыкайте большой и указательный пальцы 15 секунд.')
+        if self.pilot_patient_id is not None:
+            self.guidance.setText(
+                f'Покажите только указанную руку ладонью к камере. '
+                f'По команде выполните {TAPPING_PILOT_TAPS} быстрых широких раскрытий со смыканием. '
+                'После последнего держите пальцы сомкнутыми до конца записи.'
+            )
+        else:
+            self.guidance.setText('Одна кисть ладонью к камере. Максимально быстро и широко раскрывайте и смыкайте большой и указательный пальцы 15 секунд.')
         self.video.setText('МОТОРИКА / БОЛЬШОЙ И УКАЗАТЕЛЬНЫЙ ПАЛЬЦЫ (4–8)')
-        self.start.setEnabled(self.worker is None and not self.closing)
-        self.upload_video.setEnabled(self.worker is None and not self.closing)
+        self._update_capture_controls()
         self.stop.setEnabled(False)
         set_badge(self.badge, 'IDLE', TEXT_MUTED)
         if self.worker is None:
@@ -1750,6 +1841,9 @@ class MotorPage(QWidget):
             return
         self.samples.extend(samples)
         if latest is not None:
+            if self.pilot_hand and samples and not self.pilot_started:
+                self.pilot_started = True
+                QApplication.beep()
             if latest.get('message'):
                 self.guidance.setText(latest['message'])
             self.progress.setValue(int(latest['progress'] * 100))
@@ -1785,11 +1879,17 @@ class MotorPage(QWidget):
                 if worker.reason != 'deadline':
                     raise ValueError('Проба прервана до окончания записи.')
                 start, end, _, _ = worker.snapshot()
-                result = analyze_tapping(self.samples, start, end)
+                result = analyze_tapping(self.samples, start, end, expected_hand=self.pilot_hand)
                 result['source'] = self.source_kind
                 if self.source_kind == 'video':
                     result['source_file'] = os.path.basename(self.source_path)
                 self._render(result)
+                if self.pilot_hand:
+                    result['recorded_at'] = datetime.now().astimezone().isoformat(timespec='seconds')
+                    self.pilot_results[self.pilot_hand] = result
+                    side = self._next_pilot_hand()
+                    hint = f'Следующая проба — {TAPPING_HANDS[side].lower()} рука.' if side else 'Можно сохранить обе руки.'
+                    self.pilot_feedback.setText(f'Принято проб: {len(self.pilot_results)} из 2. {hint}')
             elif not self._reset_pending:
                 self.guidance.setText('Проба отменена. Начните новую запись для полного анализа.')
                 self.video.setText('RECORDING CANCELLED')
@@ -1806,8 +1906,8 @@ class MotorPage(QWidget):
             self.timer.stop()
             self.worker = None
             worker.deleteLater()
-            self.start.setEnabled(not self.closing)
-            self.upload_video.setEnabled(not self.closing)
+            self.pilot_hand = None
+            self._update_capture_controls()
             self.stop.setEnabled(False)
             if self.status_bar:
                 self.status_bar.update_badge('CAM', 'STANDBY', TEXT_MUTED)
@@ -1821,18 +1921,28 @@ class MotorPage(QWidget):
         self.taps.set_value(str(result['total_taps']))
         self.rhythm.set_value(f'{result["rhythm_cv"]:.1f}')
         self.amplitude.set_value(f'{result["mean_amplitude"]:.2f}')
-        band = motor_band(result)
-        self.verdict.setText({'stable': 'Темп, амплитуда и ритм стабильны по выбранным правилам наблюдения.',
-                              'borderline': 'Пограничные показатели: сравните повторную пробу после отдыха.',
-                              'marked': 'Выраженное замедление, снижение амплитуды или нерегулярный ритм: нужна очная оценка.'}[band])
+        if self.pilot_hand:
+            self.verdict.setText(
+                f'{TAPPING_HANDS[self.pilot_hand]} рука. Интервалы между пиками ≥1 с: {result["long_intervals"]}.'
+            )
+        else:
+            band = motor_band(result)
+            self.verdict.setText({'stable': 'Темп, амплитуда и ритм стабильны по выбранным правилам наблюдения.',
+                                  'borderline': 'Пограничные показатели: сравните повторную пробу после отдыха.',
+                                  'marked': 'Выраженное замедление, снижение амплитуды или нерегулярный ритм: нужна очная оценка.'}[band])
         self.quality.setText(f'Кадров: {result["samples"]}; частота: {result["rate"]:.1f}/с; покрытие: {result["coverage"] * 100:.1f}%.')
         self.chart_mode.setEnabled(True)
         self._plot_result()
-        self.protocol_panel.set_results(result)
         self.progress.setValue(100)
         self.guidance.setText('RECORDING COMPLETE / SEE RESULTS')
         set_badge(self.badge, 'COMPLETE', GREEN)
-        self._show_protocol()
+        if self.pilot_hand:
+            quality = f'Сторона подтверждена в {result["hand_coverage"]:.0%} кадров с кистью.'
+            self.quality.setText(' '.join([self.quality.text(), quality, *result['warnings']]))
+            self.guidance.setText('Проба прошла техническую проверку.')
+        else:
+            self.protocol_panel.set_results(result)
+            self._show_protocol()
 
     def _chart_labels(self):
         self.wave.ax.set_xlabel('Время (с)', fontsize=7)
@@ -3275,6 +3385,7 @@ class MainWindow(QMainWindow):
     def __init__(self, patient_graph=None):
         super().__init__()
         self.setWindowTitle("SignalAtlas")
+        self.setWindowIcon(QIcon(str(ICON_FILE)))
         self.setMinimumSize(1200, 750)
         self.resize(1400, 860)
         self.setStyleSheet(f"QMainWindow {{ background: {BG}; }}")
@@ -3316,7 +3427,7 @@ class MainWindow(QMainWindow):
         self.voice_page = VoicePage(status_bar=self.status_bar)
         self.voice_page.capture_finished.connect(self._finish_close)
         self.stack.addWidget(self.voice_page)
-        self.motor_page = MotorPage(status_bar=self.status_bar)
+        self.motor_page = MotorPage(status_bar=self.status_bar, patient_graph=self.patient_graph)
         self.motor_page.capture_finished.connect(self._finish_close)
         self.stack.addWidget(self.motor_page)
         for module, page in (('tremor', self.tremor_page), ('facial', self.facial_page),
@@ -3343,6 +3454,7 @@ class MainWindow(QMainWindow):
             self.patient_drawer.update_geometry()
 
     def reset_all_modules(self):
+        self.motor_page.end_tapping_pilot()
         for page in (self.tremor_page, self.facial_page, self.voice_page, self.motor_page, self.rppg_page):
             if hasattr(page, 'protocol_panel') and hasattr(page.protocol_panel, 'clear'):
                 page.protocol_panel.clear()

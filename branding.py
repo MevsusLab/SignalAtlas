@@ -4,6 +4,7 @@ from PyQt6.QtCore import QUrl
 from PyQt6.QtGui import QImage, QTextCursor, QTextDocument, QTextImageFormat
 
 
+APP_NAME = 'SignalAtlas'
 ASSETS = Path(__file__).resolve().parent / 'assets'
 LOGO_FILE = ASSETS / 'signalatlas-logo.png'
 ICON_FILE = ASSETS / 'signalatlas.ico'

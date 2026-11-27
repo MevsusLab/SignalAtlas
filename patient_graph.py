@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 import os
+import tempfile
 from pathlib import Path
 import uuid
 from copy import deepcopy
@@ -12,6 +13,7 @@ from datetime import datetime
 import networkx as nx
 
 from session_diagnostics import BIOMARKERS, HYPOTHESES, build_synthesis
+from motor_engine import TAPPING_HANDS, TAPPING_PILOT_PROTOCOL, TAPPING_PILOT_TAPS
 
 
 project_root = Path(__file__).resolve().parent
@@ -179,8 +181,16 @@ class TemporalPatientGraph:
         if directory:
             os.makedirs(directory, exist_ok=True)
         data = nx.node_link_data(self.graph)
-        with open(self.path, 'w', encoding='utf-8') as f:
-            json.dump(data, f, ensure_ascii=False, indent=2, default=str)
+        temporary_path = None
+        try:
+            with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=directory or '.',
+                                             prefix='.patient-history-', suffix='.tmp', delete=False) as f:
+                temporary_path = f.name
+                json.dump(data, f, ensure_ascii=False, indent=2, default=str)
+            os.replace(temporary_path, self.path)
+        finally:
+            if temporary_path and os.path.exists(temporary_path):
+                os.unlink(temporary_path)
 
     def add_patient(self, label=None, first_name="", last_name="", password=None):
         existing = [n for n, d in self.graph.nodes(data=True) if d.get('node_type') == 'PATIENT']
@@ -234,6 +244,44 @@ class TemporalPatientGraph:
                                'created_at': data.get('created_at', '')})
         result.sort(key=lambda p: p.get('created_at', ''))
         return result
+
+    def tapping_visits(self, patient_id):
+        patient = self.graph.nodes[patient_id]
+        return deepcopy([
+            visit for visit in patient.get('tapping_visits', [])
+            if visit.get('protocol') == TAPPING_PILOT_PROTOCOL
+        ])
+
+    def save_tapping_visit(self, patient_id, results, medication_minutes=None):
+        patient = self.graph.nodes[patient_id]
+        if patient.get('node_type') != 'PATIENT' or results.keys() != TAPPING_HANDS.keys():
+            raise ValueError('Для сохранения нужны две завершённые пробы одного пациента.')
+        if medication_minutes is not None and (type(medication_minutes) is not int or medication_minutes < 0):
+            raise ValueError('Укажите целое неотрицательное число минут с момента приёма.')
+        hands = {}
+        for side, result in results.items():
+            if (result.get('hand') != side or result.get('protocol') != TAPPING_PILOT_PROTOCOL
+                    or result.get('source') != 'camera' or result.get('total_taps') != TAPPING_PILOT_TAPS):
+                raise ValueError('Сохранить можно только подтверждённую камерную пробу для каждой руки.')
+            fields = ('tap_frequency', 'mean_amplitude', 'amplitude_decrement', 'rhythm_cv',
+                      'max_interval', 'rate', 'coverage', 'hand_coverage', 'max_gap')
+            metrics = {key: float(result[key]) for key in fields}
+            if (not all(math.isfinite(value) for value in metrics.values())
+                    or metrics['coverage'] < .85 or metrics['hand_coverage'] < .85
+                    or metrics['rate'] < 24.5 or metrics['max_gap'] > .15):
+                raise ValueError('Проба не прошла контроль качества.')
+            hands[side] = dict(metrics, samples=int(result['samples']), long_intervals=int(result['long_intervals']),
+                               warnings=list(result['warnings']), recorded_at=result['recorded_at'])
+        visit = {'protocol': TAPPING_PILOT_PROTOCOL,
+                 'timestamp': datetime.now().astimezone().isoformat(timespec='seconds'),
+                 'medication_minutes': medication_minutes, 'hands': hands}
+        visits = patient.setdefault('tapping_visits', [])
+        visits.append(visit)
+        try:
+            self.save()
+        except Exception:
+            visits.pop()
+            raise
 
     def patient_sessions(self, patient_id):
         sessions = []

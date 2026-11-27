@@ -4,6 +4,11 @@ import numpy as np
 from scipy.signal import find_peaks, savgol_filter
 
 
+TAPPING_PILOT_PROTOCOL = 'bilateral-tapping-10-v1'
+TAPPING_PILOT_TAPS = 10
+TAPPING_HANDS = {'Left': 'Левая', 'Right': 'Правая'}
+
+
 def finger_separation(points):
     points = np.asarray(points, dtype=float)
     if points.shape != (21, 2) or not np.isfinite(points).all():
@@ -26,7 +31,7 @@ def motor_band(results):
     return 'borderline'
 
 
-def analyze_tapping(samples, record_start, record_end):
+def analyze_tapping(samples, record_start, record_end, *, expected_hand=None):
     if record_start is None or record_end is None or not np.isfinite([record_start, record_end]).all():
         raise ValueError('Временные границы записи отсутствуют.')
     duration = record_end - record_start
@@ -57,6 +62,12 @@ def analyze_tapping(samples, record_start, record_end):
     hands = {s.get('hand') for s in valid if s.get('hand')}
     if len(hands) > 1:
         raise ValueError('Во время записи сменилась отслеживаемая рука. Выполните отдельную пробу для каждой руки.')
+    if expected_hand is not None:
+        if hands and hands != {expected_hand}:
+            raise ValueError('Отслеживаемая рука не совпадает с выбранной стороной.')
+        hand_coverage = sum(s.get('hand') == expected_hand for s in valid) / len(valid)
+        if hand_coverage < .85:
+            raise ValueError('Не удалось подтвердить выбранную руку хотя бы в 85% кадров с кистью.')
 
     relative = t - record_start
     time = np.arange(0, relative[-1] - relative[0] + .1 / rate, 1 / rate) + relative[0]
@@ -80,6 +91,11 @@ def analyze_tapping(samples, record_start, record_end):
         if (smooth[left] <= closure_limit and smooth[right] <= closure_limit
                 and smooth[peak] - max(smooth[left], smooth[right]) >= prominence):
             accepted.append(peak)
+    if expected_hand is not None and len(accepted) != TAPPING_PILOT_TAPS:
+        raise ValueError(
+            f'Распознано полных циклов: {len(accepted)} из {TAPPING_PILOT_TAPS}. '
+            'Для сравнения нужна проба из 10 раскрытий со смыканием после каждого.'
+        )
     if len(accepted) < 3:
         raise ValueError('Недостаточно полных циклов раскрытия–смыкания. Соединяйте большой и указательный пальцы после каждого раскрытия.')
     peaks = np.asarray(accepted, dtype=int)
@@ -99,7 +115,7 @@ def analyze_tapping(samples, record_start, record_end):
         warnings.append('Короткие пропуски отслеживания интерполированы; оценка ритма требует осторожности.')
     if gap > 1.8 / rate:
         warnings.append('В записи есть задержки кадров, способные повлиять на число быстрых циклов.')
-    return {
+    result = {
         'tap_frequency': frequency, 'total_taps': len(peaks), 'rhythm_cv': cv,
         'amplitude_decrement': decrement, 'mean_amplitude': float(peak_amp.mean()),
         'amplitude_slope': float(slope), 'initial_amplitude': float(initial), 'final_amplitude': final,
@@ -109,3 +125,11 @@ def analyze_tapping(samples, record_start, record_end):
         'rate': rate, 'coverage': coverage, 'max_gap': gap, 'duration': duration,
         'samples': len(valid), 'hand': next(iter(hands), 'не определена'), 'warnings': warnings,
     }
+    if expected_hand is not None:
+        result.update(
+            protocol=TAPPING_PILOT_PROTOCOL,
+            hand_coverage=hand_coverage,
+            long_intervals=int(np.count_nonzero(intervals >= 1.0)),
+            max_interval=float(intervals.max()),
+        )
+    return result

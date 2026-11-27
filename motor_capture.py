@@ -11,7 +11,7 @@ from mediapipe.tasks.python.vision import HandLandmarker, HandLandmarkerOptions,
 
 from capture_worker import (ProcessCaptureWorker, HAND_MODEL_PATH, HAND_CONNECTIONS,
                             ensure_model, open_camera, CAMERA_STARTUP_TIMEOUT, CAMERA_STALL_TIMEOUT)
-from motor_engine import finger_separation
+from motor_engine import finger_separation, TAPPING_HANDS, TAPPING_PILOT_TAPS
 from video_capture import validate_video, source_timestamp, _preview, _packet
 
 
@@ -19,7 +19,7 @@ motor_video_filter = 'Видеофайлы (*.mp4 *.avi *.mov);;Все файл�
 MOTOR_VIDEO_FILTER = motor_video_filter
 
 
-def _motor_process(connection, stop, duration, preparation_duration, path=''):
+def _motor_process(connection, stop, duration, preparation_duration, path='', expected_hand=None):
     capture = model = None
     error, reason = '', 'stopped'
     bounds = (None, None, None, CAMERA_STARTUP_TIMEOUT)
@@ -47,7 +47,7 @@ def _motor_process(connection, stop, duration, preparation_duration, path=''):
         phase('model initialization')
         model = HandLandmarker.create_from_options(HandLandmarkerOptions(
             base_options=BaseOptions(model_asset_path=HAND_MODEL_PATH), running_mode=RunningMode.VIDEO,
-            num_hands=1, min_hand_detection_confidence=.6, min_hand_presence_confidence=.6,
+            num_hands=2 if expected_hand else 1, min_hand_detection_confidence=.6, min_hand_presence_confidence=.6,
             min_tracking_confidence=.6,
         ))
         if stop.is_set():
@@ -139,7 +139,14 @@ def _motor_process(connection, stop, duration, preparation_duration, path=''):
             if preview_start is None:
                 preview_start = timestamp
             if not path and record_start is None:
-                if distance is None:
+                ready = distance is not None
+                if expected_hand and ready:
+                    ready = hand == expected_hand and distance <= .45
+                    if hand == expected_hand:
+                        message = 'Сомкните пальцы и дождитесь команды «Начинайте».'
+                    else:
+                        message = f'Покажите только указанную руку ({TAPPING_HANDS[expected_hand].lower()}) ладонью к камере.'
+                if not ready:
                     ready_since = None
                 elif ready_since is None:
                     ready_since = timestamp
@@ -147,7 +154,7 @@ def _motor_process(connection, stop, duration, preparation_duration, path=''):
                     record_start = timestamp
                 elif timestamp - preview_start > 20:
                     raise TimeoutError('Не удалось подготовить кисть. Приблизьте ладонь и держите все пальцы в кадре.')
-                elif distance is not None:
+                elif ready and not expected_hand:
                     message = 'ПОДГОТОВКА: держите кисть в кадре. Затем максимально быстро раскрывайте и смыкайте пальцы.'
             samples = []
             if record_start is not None:
@@ -157,7 +164,12 @@ def _motor_process(connection, stop, duration, preparation_duration, path=''):
                 samples = [{'timestamp': timestamp, 'distance': distance, 'palm_scale': palm, 'hand': hand}]
                 state = 'PLAYBACK' if path else 'CAPTURE'
                 if distance is not None:
-                    message = 'Быстро и максимально широко раскрывайте, затем смыкайте большой и указательный пальцы.'
+                    if expected_hand:
+                        message = (f'Начинайте: {TAPPING_HANDS[expected_hand].lower()} рука, '
+                                   f'{TAPPING_PILOT_TAPS} быстрых широких раскрытий со смыканием. '
+                                   'Затем держите пальцы сомкнутыми до конца записи.')
+                    else:
+                        message = 'Быстро и максимально широко раскрывайте, затем смыкайте большой и указательный пальцы.'
             else:
                 elapsed = 0.0
                 state = 'PREPARING'
@@ -187,6 +199,7 @@ def _motor_process(connection, stop, duration, preparation_duration, path=''):
 
 
 class MotorCaptureWorker(ProcessCaptureWorker):
-    def __init__(self, path='', parent=None, duration=15.0, preparation_duration=2.0):
+    def __init__(self, path='', parent=None, duration=15.0, preparation_duration=2.0, *, expected_hand=None):
         super().__init__(duration, parent, preparation_duration,
-                         process_target=_motor_process, process_args=(str(path),))
+                         process_target=_motor_process,
+                         process_args=(str(path), expected_hand) if expected_hand else (str(path),))
