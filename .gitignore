@@ -42,3 +42,6 @@ Desktop.ini
 
 # Notes
 /IDEA.md
+
+# Optional Easy_sign model and labels are downloaded from the upstream project.
+/models/easy_sign/

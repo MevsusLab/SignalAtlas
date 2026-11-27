@@ -42,7 +42,8 @@ from phrase_graph import PhraseGraph, ROOT_WORDS
 from motor_capture import MotorCaptureWorker, MOTOR_VIDEO_FILTER
 from motor_engine import analyze_tapping, motor_band, TAPPING_HANDS, TAPPING_PILOT_TAPS
 from motor_protocol import MotorProtocolPanel, MOTOR_DISCLAIMER
-from dashboard_catalog import DashboardCatalog
+from dashboard_catalog import ASSISTIVE_HOME, ASSISTIVE_SECTIONS, SIGN_PAGE, DashboardCatalog
+from sign_page import SignPage
 from session_diagnostics import SessionDiagnostics
 from cdss_dashboard import CDSSDashboard
 from patient_graph import TemporalPatientGraph
@@ -338,14 +339,22 @@ class PlotCanvas(FigureCanvasQTAgg):
         self.draw_idle()
 
 
+ASSISTIVE_PAGES = (ASSISTIVE_HOME, 4, SIGN_PAGE)
+
+
 class NavBar(QWidget):
     def __init__(self, tabs, callback):
         super().__init__()
-        self.setFixedHeight(36)
+        self.setFixedHeight(68)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setStyleSheet(f"QWidget {{ background: {NAVY}; border: none; }}")
-        lay = QHBoxLayout(self)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+        lay = QHBoxLayout()
         lay.setContentsMargins(12, 0, 12, 0)
         lay.setSpacing(0)
+        root.addLayout(lay)
         brand = QLabel()
         brand.setAccessibleName("SignalAtlas")
         brand.setFixedSize(136, 28)
@@ -362,18 +371,16 @@ class NavBar(QWidget):
             brand.setPixmap(logo)
         lay.addWidget(brand)
         lay.addSpacing(28)
+        self.section_buttons = []
+        for label, home in (('МЕДИЦИНА', 0), ('АССИСТИВНЫЕ ТЕХНОЛОГИИ', ASSISTIVE_HOME)):
+            button = self._nav_button(label, home, callback, 36)
+            self.section_buttons.append(button)
+            lay.addWidget(button)
+        lay.addStretch()
+
         self.buttons = []
         for i, label in enumerate(tabs):
-            btn = QPushButton(label)
-            btn.setFont(f_sans(9))
-            btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn.setCheckable(True)
-            btn.setFixedHeight(36)
-            btn.clicked.connect(lambda checked, idx=i: callback(idx))
-            btn.setStyleSheet(self._btn_style(False))
-            lay.addWidget(btn)
-            self.buttons.append(btn)
-        lay.addStretch()
+            self.buttons.append(self._nav_button(label, i, callback, 32))
         self.patient_drawer_button = QPushButton("КАРТОТЕКА ПАЦИЕНТОВ")
         self.patient_drawer_button.setFont(f_mono(9, True))
         self.patient_drawer_button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -413,21 +420,50 @@ class NavBar(QWidget):
         ver.setStyleSheet("color: #94A3B8; background: transparent; border: none;")
         lay.addWidget(ver)
 
+        modules = QWidget()
+        modules.setStyleSheet(f'background: {NAVY_MID};')
+        modules_layout = QHBoxLayout(modules)
+        modules_layout.setContentsMargins(12, 0, 12, 0)
+        modules_layout.setSpacing(0)
+        indices = [i for i in range(len(tabs)) if i not in ASSISTIVE_PAGES]
+        indices.extend(i for i in ASSISTIVE_PAGES if i < len(tabs))
+        for index in indices:
+            modules_layout.addWidget(self.buttons[index])
+        modules_layout.addStretch()
+        root.addWidget(modules)
+
+    def _nav_button(self, label, index, callback, height):
+        button = QPushButton(label)
+        button.setFont(f_sans(9))
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        button.setCheckable(True)
+        button.setFixedHeight(height)
+        button.clicked.connect(lambda checked: callback(index))
+        return button
+
     def set_active(self, index):
+        assistive = index in ASSISTIVE_PAGES
+        for button, active in zip(self.section_buttons, (not assistive, assistive)):
+            button.setChecked(active)
+            button.setStyleSheet(self._btn_style(active))
         for i, btn in enumerate(self.buttons):
+            btn.setVisible((i in ASSISTIVE_PAGES) == assistive)
             btn.setChecked(i == index)
             btn.setStyleSheet(self._btn_style(i == index))
+        self.patient_drawer_button.setVisible(not assistive)
 
     def _btn_style(self, active):
         if active:
             return f"""
                 QPushButton {{ background: #1E293B; color: #FFFFFF; border: none;
                     border-bottom: 2px solid #3B82F6; padding: 0 14px; font-weight: bold; border-radius: 0px; }}
+                QPushButton:focus {{ border-bottom-color: #93C5FD; }}
             """
         return f"""
             QPushButton {{ background: transparent; color: #94A3B8; border: none;
                 border-bottom: 2px solid transparent; padding: 0 14px; }}
             QPushButton:hover {{ color: #E2E8F0; background: #1E293B; border-radius: 0px; }}
+            QPushButton:focus {{ color: #FFFFFF; border-bottom-color: #93C5FD; }}
         """
 
 
@@ -514,7 +550,7 @@ class DashboardPage(QWidget):
             ("Версия", "0.1.0-alpha"),
             ("Бэкенд", "MediaPipe + SciPy DSP"),
             ("Ввод", "USB-вебкамера + микрофон"),
-            ("Модули", "6 исследовательских модулей"),
+            ("Модули", "5 медицинских модулей"),
             ("Фреймворк", "PyQt6 / OpenCV"),
         ]):
             kl = QLabel(k)
@@ -529,7 +565,7 @@ class DashboardPage(QWidget):
         info_lay.addStretch()
         top.addWidget(info_panel)
         mod_panel, mod_lay = panel("Реестр модулей")
-        table = QTableWidget(6, 3)
+        table = QTableWidget(5, 3)
         table.setHorizontalHeaderLabels(["МОДУЛЬ", "ТИП", "СТАТУС"])
         table.horizontalHeader().setFont(f_sans(8, True))
         table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
@@ -549,7 +585,6 @@ class DashboardPage(QWidget):
             ("ТРЕМОР", "Исследовательский", "ГОТОВ / ПРОТОТИП"),
             ("НЕЙРОМИМИКА", "Исследовательский", "ГОТОВ / ПРОТОТИП"),
             ("ПУЛЬС (rPPG)", "Мониторинг", "ГОТОВ / ПРОТОТИП"),
-            ("АЙТРЕКИНГ", "Вспомогательный", "ГОТОВ / ПРОТОТИП"),
             ("ГОЛОС", "Исследовательский", "ГОТОВ / ПРОТОТИП"),
             ("МОТОРИКА", "Исследовательский", "ГОТОВ / ПРОТОТИП"),
         ]):
@@ -3393,7 +3428,8 @@ class MainWindow(QMainWindow):
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
 
-        tabs = ["DASHBOARD", "ТРЕМОР", "НЕЙРОМИМИКА", "ПУЛЬС", "АЙТРЕКИНГ", "ГОЛОС", "МОТОРИКА"]
+        tabs = ["DASHBOARD", "ТРЕМОР", "НЕЙРОМИМИКА", "ПУЛЬС", "ОБЩЕНИЕ ВЗГЛЯДОМ",
+                "ГОЛОС", "МОТОРИКА", "РАСПОЗНАВАНИЕ РЖЯ", "ОБЗОР"]
         self.nav = NavBar(tabs, self.switch_page)
         root.addWidget(self.nav)
 
@@ -3427,6 +3463,21 @@ class MainWindow(QMainWindow):
         self.motor_page = MotorPage(status_bar=self.status_bar, patient_graph=self.patient_graph)
         self.motor_page.capture_finished.connect(self._finish_close)
         self.stack.addWidget(self.motor_page)
+        self.sign_page = SignPage(self.status_bar)
+        self._sign_next_page = None
+        self.sign_page.capture_finished.connect(self._sign_finished)
+        self.stack.addWidget(self.sign_page)
+        assistive = QWidget()
+        assistive_layout = QVBoxLayout(assistive)
+        assistive_layout.setContentsMargins(16, 12, 16, 12)
+        assistive_title = QLabel('Ассистивные технологии')
+        assistive_title.setFont(f_sans(16, True))
+        assistive_title.setStyleSheet(f'color: {TEXT};')
+        assistive_layout.addWidget(assistive_title)
+        self.assistive_catalog = DashboardCatalog(sections=ASSISTIVE_SECTIONS)
+        self.assistive_catalog.module_requested.connect(self.switch_page)
+        assistive_layout.addWidget(self.assistive_catalog, 1)
+        self.stack.addWidget(assistive)
         for module, page in (('tremor', self.tremor_page), ('facial', self.facial_page),
                              ('voice', self.voice_page), ('motor', self.motor_page), ('rppg', self.rppg_page)):
             page.session = self.session
@@ -3459,13 +3510,27 @@ class MainWindow(QMainWindow):
             self.session.reset()
 
     def switch_page(self, index):
-        if hasattr(self, 'motor_page') and index in (1, 2, 3, 4, 5, 6):
+        if hasattr(self, 'sign_page') and self.sign_page.worker is not None and index != SIGN_PAGE:
+            self._sign_next_page = index
+            self.sign_page.stop_capture()
+            self.nav.set_active(SIGN_PAGE)
+            return
+        if hasattr(self, 'motor_page') and index in (1, 2, 3, 4, 5, 6, SIGN_PAGE):
             pages = {1: self.tremor_page, 2: self.facial_page, 3: self.rppg_page,
                      4: self.aac_page, 5: self.voice_page, 6: self.motor_page}
             if any(page.worker is not None and key != index for key, page in pages.items()):
+                self.nav.set_active(self.stack.currentIndex())
                 return
+        if index in ASSISTIVE_PAGES and self.patient_drawer.is_open:
+            self.patient_drawer.close_drawer()
         self.stack.setCurrentIndex(index)
         self.nav.set_active(index)
+
+    def _sign_finished(self):
+        next_page, self._sign_next_page = self._sign_next_page, None
+        if next_page is not None and not self._close_pending:
+            self.switch_page(next_page)
+        self._finish_close()
 
     def closeEvent(self, event):
         tremor_done = self.tremor_page.cleanup()
@@ -3474,8 +3539,9 @@ class MainWindow(QMainWindow):
         voice_done = self.voice_page.cleanup()
         aac_done = self.aac_page.cleanup()
         motor_done = self.motor_page.cleanup()
+        sign_done = self.sign_page.cleanup()
         session_done = self.session.shutdown()
-        if tremor_done and face_done and rppg_done and voice_done and aac_done and motor_done and session_done:
+        if all((tremor_done, face_done, rppg_done, voice_done, aac_done, motor_done, sign_done, session_done)):
             event.accept()
         else:
             self._close_pending = True

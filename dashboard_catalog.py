@@ -8,15 +8,25 @@ from PyQt6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QLabel, QScrollAr
                             QSizePolicy, QVBoxLayout, QWidget)
 
 
-modules_catalog = (
+SIGN_PAGE = 7
+ASSISTIVE_HOME = 8
+
+MODULES = (
     ('tremor', 'ТРЕМОР', 1, 'Анализ спектра и частоты покоя 1-12 Гц через FFT/PSD'),
     ('facial', 'НЕЙРОМИМИКА', 2, 'Экспресс-скрининг асимметрии лица и пареза по протоколу FAST'),
     ('voice', 'ГОЛОС', 5, 'Акустический анализ устойчивой фонации: F0, Jitter, Shimmer, HNR'),
     ('motor', 'МОТОРИКА', 6, 'Кинематика пальцевого таппинга, частота и декремент амплитуды'),
-    ('gaze', 'АЙТРЕКИНГ', 4, 'Бесконтактная ассистивная клавиатура по фиксации взгляда (Dwell 900 мс)'),
     ('pulse', 'ПУЛЬС (rPPG)', 3, 'Бесконтактная детекция ЧСС по микропульсациям кожи лица (45-180 BPM)'),
 )
-MODULES = modules_catalog
+ASSISTIVE_MODULES = (
+    ('gaze', 'ОБЩЕНИЕ ВЗГЛЯДОМ', 4, 'Выбор и озвучивание фраз с помощью взгляда'),
+    ('sign', 'РАСПОЗНАВАНИЕ РЖЯ', SIGN_PAGE, 'Отдельные жесты с камеры → редактируемый текст и голос'),
+)
+MEDICAL_SECTIONS = (
+    ('ИССЛЕДОВАТЕЛЬСКИЕ МОДУЛИ', MODULES[:4], 2),
+    ('МОНИТОРИНГ', MODULES[4:], 1),
+)
+ASSISTIVE_SECTIONS = (('ИНСТРУМЕНТЫ ОБЩЕНИЯ', ASSISTIVE_MODULES, 2),)
 
 
 class ModulePreview(QWidget):
@@ -35,7 +45,7 @@ class ModulePreview(QWidget):
         painter.setPen(QPen(QColor('#E2E8F0'), 1))
         painter.drawRect(QRectF(.5, .5, self.width() - 1, self.height() - 1))
         painter.save()
-        if self.kind in ('facial', 'gaze'):
+        if self.kind in ('facial', 'gaze', 'sign'):
             scale = min(max(1, self.width() - 18) / 300, (self.height() - 14) / 70)
             painter.translate((self.width() - 300 * scale) / 2, 7)
             painter.scale(scale, scale)
@@ -143,6 +153,18 @@ class ModulePreview(QWidget):
             points.append((5 + i * 1.21, 56 - 42 * signal))
         self._curve(p, points)
 
+    def _draw_sign(self, p):
+        p.setFont(QFont('Segoe UI', 10))
+        for x, label in ((10, 'Жест'), (110, 'Текст'), (210, 'Голос')):
+            box = QRectF(x, 15, 80, 40)
+            p.setPen(QPen(QColor('#CBD5E1'), 1))
+            p.drawRoundedRect(box, 4, 4)
+            p.setPen(QColor('#1E293B'))
+            p.drawText(box, Qt.AlignmentFlag.AlignCenter, label)
+        for x in (90, 190):
+            self._curve(p, [(x + 2, 35), (x + 17, 35), (x + 12, 30),
+                            (x + 17, 35), (x + 12, 40)], width=1.25)
+
 
 class ModuleCard(QFrame):
     activated = pyqtSignal(int)
@@ -215,7 +237,7 @@ class ModuleCard(QFrame):
 class DashboardCatalog(QScrollArea):
     module_requested = pyqtSignal(int)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, *, sections=MEDICAL_SECTIONS):
         super().__init__(parent)
         self.setObjectName('dashboardCatalog')
         self.setFrameShape(QFrame.Shape.NoFrame)
@@ -235,10 +257,7 @@ class DashboardCatalog(QScrollArea):
         columns.setContentsMargins(0, 0, 8, 0)
         columns.setSpacing(12)
         self.cards = []
-        for title, modules, stretch in (
-            ('ИССЛЕДОВАТЕЛЬСКИЕ МОДУЛИ', MODULES[:4], 2),
-            ('ВСПОМОГАТЕЛЬНЫЕ И МОНИТОРИНГОВЫЕ МОДУЛИ', MODULES[4:], 1),
-        ):
+        for title, modules, stretch in sections:
             section = QWidget()
             section.setMinimumWidth(0)
             section.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)

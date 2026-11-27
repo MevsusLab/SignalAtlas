@@ -393,6 +393,7 @@ class ProcessCaptureWorker(CaptureWorker):
                 else:
                     timeout = {
                         "process startup": 30, "model setup": 75, "model initialization": 15,
+                        "sign model download": 205,
                         "camera opening": 15, "hand inference": 5, "face inference": 5,
                         "gaze inference": 5,
                         "microphone opening": 15, "microphone read": 3, "voice analysis": 120,
