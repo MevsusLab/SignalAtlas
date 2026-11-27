@@ -361,10 +361,7 @@ class NavBar(QWidget):
             logo.setDevicePixelRatio(ratio)
             brand.setPixmap(logo)
         lay.addWidget(brand)
-        sep = QLabel("|")
-        sep.setFont(f_sans(10))
-        sep.setStyleSheet("color: #334155; border: none; padding: 0 12px;")
-        lay.addWidget(sep)
+        lay.addSpacing(28)
         self.buttons = []
         for i, label in enumerate(tabs):
             btn = QPushButton(label)
