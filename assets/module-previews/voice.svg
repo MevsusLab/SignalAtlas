@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="70" viewBox="0 0 360 70">
+<defs>
+  <linearGradient id="wash" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+    <stop offset="0" stop-color="#93C5FD" stop-opacity=".52"/><stop offset="1" stop-color="#DBEAFE" stop-opacity=".13"/>
+  </linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+
+<rect x="18.5" y="6.5" width="57" height="57" rx="14" fill="#EDF4FF" stroke="#D6E5FC"/>
+<rect x="38" y="13" width="18" height="32" rx="9" fill="url(#wash)" stroke="#3868AB" stroke-width="1.7"/>
+<path d="M32 34V36a15 15 0 0 0 30 0v-2 M47 51V59 M39 59H55 M38 23H45 M38 29H45 M38 35H45" fill="none" stroke="#3868AB" stroke-width="1.6"/>
+<path d="M92 12V58" stroke="#DBE6F3"/>
+<g transform="translate(112)">
+<path d="M0 15H228 M0 55H228 M30 9V61 M78 9V61 M126 9V61 M174 9V61 M222 9V61"
+      fill="none" stroke="#E0E9F5"/>
+<path d="M0 35H228" stroke="#B8CDE9"/>
+<path d="M0 32v6 M6 29.5v11 M12 25.5v19 M18 21v28 M24 16v38 M30 10.5v49 M36 17.5v35 M42 23.5v23 M48 29v12 M54 31.5v7 M60 28v14 M66 21.5v27 M72 13v44 M78 7.5v55 M84 16.5v37 M90 25v20 M96 29v12 M102 25v20 M108 20v30 M114 15v40 M120 10.5v49 M126 19v32 M132 26.5v17 M138 30v10 M144 27v16 M150 22.5v25 M156 19v32 M162 23v24 M168 27.5v15 M174 30.5v9 M180 27.5v15 M186 21v28 M192 17.5v35 M198 22v26 M204 26v18 M210 29.5v11 M216 31.5v7 M222 33v4" stroke="#2563EB" stroke-width="2.3"/>
+</g>
+</g>
+</svg>

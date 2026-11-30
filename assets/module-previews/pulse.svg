@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="70" viewBox="0 0 360 70">
+<defs>
+  <linearGradient id="wash" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+    <stop offset="0" stop-color="#93C5FD" stop-opacity=".52"/><stop offset="1" stop-color="#DBEAFE" stop-opacity=".13"/>
+  </linearGradient>
+</defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+
+<g transform="translate(12)">
+<path d="M0 15H336 M0 34H336 M0 53H336 M58 6V62 M112 6V62 M166 6V62 M220 6V62 M274 6V62" stroke="#DBE6F3"/>
+<path d="M58 10V53 M166 10V53 M274 10V53" stroke="#B5CCEC" stroke-dasharray="2 4"/>
+<path d="M0 53 H23 C33 53 39 49 44 36 C49 23 51 10 58 10 C65 10 67 28 74 42 C79 52 84 52 90 46 Q98 39 107 48 Q113 53 125 53 H130 C142 53 147 50 152 36 C157 23 159 10 166 10 C173 10 175 28 182 42 C187 52 192 52 198 46 Q206 39 215 48 Q221 53 233 53 H238 C250 53 255 50 260 36 C265 23 267 10 274 10 C281 10 283 28 290 42 C295 52 300 52 306 46 Q314 39 323 48 Q329 53 336 53 V61H0Z" fill="url(#wash)"/>
+<path d="M0 53 H23 C33 53 39 49 44 36 C49 23 51 10 58 10 C65 10 67 28 74 42 C79 52 84 52 90 46 Q98 39 107 48 Q113 53 125 53 H130 C142 53 147 50 152 36 C157 23 159 10 166 10 C173 10 175 28 182 42 C187 52 192 52 198 46 Q206 39 215 48 Q221 53 233 53 H238 C250 53 255 50 260 36 C265 23 267 10 274 10 C281 10 283 28 290 42 C295 52 300 52 306 46 Q314 39 323 48 Q329 53 336 53" fill="none" stroke="#2563EB" stroke-width="2.3"/>
+<g fill="#2563EB" stroke="#F8FAFC" stroke-width="1.4">
+  <circle cx="58" cy="10" r="2.8"/><circle cx="166" cy="10" r="2.8"/><circle cx="274" cy="10" r="2.8"/>
+</g>
+</g>
+</g>
+</svg>

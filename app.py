@@ -253,12 +253,16 @@ def cmd_button(text, primary=True):
         btn.setStyleSheet(f"""
             QPushButton {{ background: {NAVY}; color: #FFFFFF; border: 1px solid {NAVY}; padding: 0 16px; border-radius: 6px; }}
             QPushButton:hover {{ background: {NAVY_MID}; }}
+            QPushButton:pressed {{ background: {NAVY_DEEP}; }}
+            QPushButton:focus {{ border-color: #60A5FA; }}
             QPushButton:disabled {{ background: #94A3B8; border-color: #94A3B8; }}
         """)
     else:
         btn.setStyleSheet(f"""
             QPushButton {{ background: {BG}; color: {NAVY}; border: 1px solid {BORDER}; padding: 0 16px; border-radius: 6px; }}
             QPushButton:hover {{ background: {BG_ALT}; }}
+            QPushButton:pressed {{ background: {BORDER_LIGHT}; }}
+            QPushButton:focus {{ border-color: #2563EB; }}
             QPushButton:disabled {{ color: #CBD5E1; }}
         """)
     return btn
@@ -397,9 +401,12 @@ class NavBar(QWidget):
                 color: #FFFFFF;
             }
             QPushButton:checked {
-                background: #2563EB;
+                background: #1E40AF;
                 color: #FFFFFF;
-                border: 1px solid #60A5FA;
+                border-color: #60A5FA;
+            }
+            QPushButton:focus {
+                border-color: #BFDBFE;
             }
             QPushButton:pressed {
                 background: #1E40AF;
@@ -423,11 +430,13 @@ class NavBar(QWidget):
             return f"""
                 QPushButton {{ background: #1E293B; color: #FFFFFF; border: none;
                     border-bottom: 2px solid #3B82F6; padding: 0 14px; font-weight: bold; border-radius: 0px; }}
+                QPushButton:focus {{ border-bottom-color: #BFDBFE; }}
             """
         return f"""
             QPushButton {{ background: transparent; color: #94A3B8; border: none;
                 border-bottom: 2px solid transparent; padding: 0 14px; }}
-            QPushButton:hover {{ color: #E2E8F0; background: #1E293B; border-radius: 0px; }}
+            QPushButton:hover {{ color: #FFFFFF; background: #1E293B; border-radius: 0px; }}
+            QPushButton:focus {{ color: #FFFFFF; border-bottom-color: #BFDBFE; }}
         """
 
 
@@ -687,7 +696,7 @@ class TremorPage(QWidget):
 
         sub = QLabel("Исследовательский прототип  |  1–12 Гц (зависит от камеры)  |  Рука неподвижна  |  Не медицинский диагноз")
         sub.setFont(f_mono(8))
-        sub.setStyleSheet(f"color: {TEXT_MUTED};")
+        sub.setStyleSheet(f"color: {TEXT_DIM};")
         layout.addWidget(sub)
 
         body = QHBoxLayout()
@@ -705,7 +714,7 @@ class TremorPage(QWidget):
         self.video_label.setMinimumSize(480, 0)
         self.video_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.video_label.setFont(f_mono(10))
-        self.video_label.setStyleSheet(f"background: {NAVY}; border: 1px solid {BORDER}; color: #475569;")
+        self.video_label.setStyleSheet(f"background: {NAVY}; border: 1px solid {BORDER}; color: #94A3B8;")
         self.capture_layout.addWidget(self.video_label, 1)
         self.protocol_panel = ProtocolPanel()
         self.protocol_panel.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
@@ -863,7 +872,7 @@ class TremorPage(QWidget):
             self.status_bar.update_badge("DSP", "STANDBY", TEXT_MUTED)
         self.video_label.clear()
         self.video_label.setText("ВИДЕОПОТОК ОТСЛЕЖИВАНИЯ КИСТИ\n\n640x480 @ 30fps")
-        self.video_label.setStyleSheet(f"background: {NAVY}; border: 1px solid {BORDER}; color: #475569;")
+        self.video_label.setStyleSheet(f"background: {NAVY}; border: 1px solid {BORDER}; color: #94A3B8;")
 
     def _on_status(self, status):
         if self._stop_time is not None or self._failure or self._closing:
@@ -2010,7 +2019,7 @@ class RPPGPage(QWidget):
         layout.addLayout(header)
         sub = QLabel("Модуляция зелёного канала кожи | 0,75–3,0 Гц / 45–180 уд/мин | Проба 30 секунд | Исследовательская оценка, не клинический монитор")
         sub.setFont(f_mono(8))
-        sub.setStyleSheet(f"color: {TEXT_MUTED};")
+        sub.setStyleSheet(f"color: {TEXT_DIM};")
         layout.addWidget(sub)
         body = QHBoxLayout()
         body.setSpacing(8)
@@ -3110,7 +3119,7 @@ class VoicePage(QWidget):
         layout.addLayout(header)
         sub = QLabel("Длительный гласный звук «А» | 5 секунд | Показатели вариации Praat + librosa | Только для исследовательских целей")
         sub.setFont(f_mono(8))
-        sub.setStyleSheet(f"color: {TEXT_MUTED};")
+        sub.setStyleSheet(f"color: {TEXT_DIM};")
         layout.addWidget(sub)
         top = QHBoxLayout()
         top.setSpacing(8)
@@ -3123,7 +3132,7 @@ class VoicePage(QWidget):
         timer_unit = QLabel("секунд")
         timer_unit.setFont(f_mono(9))
         timer_unit.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        timer_unit.setStyleSheet(f"color: {TEXT_MUTED}; border: none;")
+        timer_unit.setStyleSheet(f"color: {TEXT_DIM}; border: none;")
         rec_lay.addWidget(timer_unit)
         self.progress = thin_progress()
         rec_lay.addWidget(self.progress)

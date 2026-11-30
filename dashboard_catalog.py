@@ -1,9 +1,10 @@
 # карточки модулей для дашборда
 
-import math
+from pathlib import Path
 
-from PyQt6.QtCore import Qt, QPointF, QRectF, pyqtSignal
-from PyQt6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
+from PyQt6.QtCore import Qt, QRectF, pyqtSignal
+from PyQt6.QtGui import QColor, QFont, QPainter, QPen
+from PyQt6.QtSvg import QSvgRenderer
 from PyQt6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QLabel, QScrollArea,
                             QSizePolicy, QVBoxLayout, QWidget)
 
@@ -17,12 +18,13 @@ modules_catalog = (
     ('pulse', 'ПУЛЬС (rPPG)', 3, 'Бесконтактная детекция ЧСС по микропульсациям кожи лица (45-180 BPM)'),
 )
 MODULES = modules_catalog
+PREVIEW_ASSETS = Path(__file__).resolve().parent / "assets" / "module-previews"
 
 
 class ModulePreview(QWidget):
     def __init__(self, kind, parent=None):
         super().__init__(parent)
-        self.kind = kind
+        self.illustration = QSvgRenderer(str(PREVIEW_ASSETS / f"{kind}.svg"), self)
         self.setFixedHeight(76)
         self.setMinimumWidth(0)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -31,117 +33,16 @@ class ModulePreview(QWidget):
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.fillRect(self.rect(), QColor('#F8FAFC'))
+        painter.setBrush(QColor('#F8FAFC'))
         painter.setPen(QPen(QColor('#E2E8F0'), 1))
-        painter.drawRect(QRectF(.5, .5, self.width() - 1, self.height() - 1))
-        painter.save()
-        if self.kind in ('facial', 'gaze'):
-            scale = min(max(1, self.width() - 18) / 300, (self.height() - 14) / 70)
-            painter.translate((self.width() - 300 * scale) / 2, 7)
-            painter.scale(scale, scale)
-        else:
-            painter.translate(9, 7)
-            painter.scale(max(1, self.width() - 18) / 300, (self.height() - 14) / 70)
-        painter.setPen(QPen(QColor('#334155'), 1.2))
-        getattr(self, '_draw_' + self.kind)(painter)
-        painter.restore()
-
-    @staticmethod
-    def _curve(painter, points, color='#2563EB', width=1.6):
-        path = QPainterPath()
-        for i, (x, y) in enumerate(points):
-            if i == 0:
-                path.moveTo(x, y)
-            else:
-                path.lineTo(x, y)
-        painter.setPen(QPen(QColor(color), width))
-        painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.drawPath(path)
-
-    def _draw_tremor(self, p):
-        hand = QPainterPath()
-        hand.moveTo(20, 66)
-        hand.lineTo(17, 45)
-        hand.cubicTo(3, 32, 4, 24, 12, 29)
-        hand.lineTo(26, 40)
-        hand.lineTo(22, 13)
-        hand.cubicTo(21, 4, 30, 4, 31, 12)
-        hand.lineTo(35, 32)
-        hand.lineTo(35, 6)
-        hand.cubicTo(35, -1, 44, -1, 44, 6)
-        hand.lineTo(45, 31)
-        hand.lineTo(49, 9)
-        hand.cubicTo(50, 1, 59, 3, 57, 11)
-        hand.lineTo(55, 34)
-        hand.lineTo(63, 18)
-        hand.cubicTo(68, 10, 75, 15, 70, 23)
-        hand.lineTo(65, 44)
-        hand.lineTo(59, 66)
-        p.drawPath(hand)
-        self._curve(p, [(82 + i * 1.75, 35 + 23 * math.exp(-i / 105) * math.sin(i * .34))
-                        for i in range(120)])
-
-    def _draw_facial(self, p):
-        p.setPen(QPen(QColor('#CBD5E1'), 1))
-        for y, width in ((14, 25), (24, 40), (36, 46), (48, 38), (60, 23)):
-            self._curve(p, [(150 - width, y), (150, y + 3), (150 + width, y)], '#CBD5E1', .8)
-        contour = [(150 + 38 * math.cos(a) * (1 - .22 * max(0, math.sin(a))), 34 + 32 * math.sin(a))
-                   for a in [i * math.pi / 14 for i in range(29)]]
-        self._curve(p, contour, '#334155', 1)
-        for sign in (-1, 1):
-            for start, y, dy in ((10, 18, -3), (12, 29, 2)):
-                pts = [(150 + sign * (start + i * 6), y + dy * math.sin(i * math.pi / 4)) for i in range(5)]
-                self._curve(p, pts, '#334155', .9)
-            self._curve(p, [(150 + sign * 4, 31), (150 + sign * 8, 43), (150, 46)], '#CBD5E1', .9)
-        lips = [(126, 53), (138, 50), (150, 52), (162, 50), (174, 53), (162, 57), (150, 58), (138, 57), (126, 53)]
-        self._curve(p, lips, '#2563EB', 1)
-        p.setPen(QPen(QColor('#2563EB'), 1))
-        p.drawLine(QPointF(150, 0), QPointF(150, 70))
-        p.setBrush(QColor('#2563EB'))
-        for x, y in contour[::2] + lips[:-1] + [(150, 18), (150, 26), (150, 43), (126, 27), (174, 27)]:
-            p.drawEllipse(QPointF(x, y), 1.8, 1.8)
-
-    def _draw_voice(self, p):
-        p.setPen(Qt.PenStyle.NoPen)
-        for i in range(36):
-            height = 4 + 46 * math.exp(-((i % 7) / 1.65) ** 2) * math.exp(-i / 37)
-            p.setBrush(QColor('#2563EB' if i % 7 <= 1 else '#CBD5E1'))
-            p.drawRect(QRectF(7 + i * 8, 66 - height, 4, height))
-        self._curve(p, [(6 + i * 2.4, 14 + 5 * math.sin(i * .085) + 2 * math.sin(i * .22))
-                        for i in range(120)], '#334155', 1.4)
-
-    def _draw_motor(self, p):
-        self._curve(p, [(12 + i * 2.32, 58 - (38 - i * .22) * (.5 + .5 * math.cos(i * .6)))
-                        for i in range(120)], '#CBD5E1', .9)
-        self._curve(p, [(12, 17), (290, 45)], '#334155', 1.4)
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor('#2563EB'))
-        for i in range(14):
-            p.drawEllipse(QPointF(12 + i * 21, 17 + i * 2.15 + 2 * math.sin(i * 1.9)), 2.7, 2.7)
-
-    def _draw_gaze(self, p):
-        eye = QPainterPath()
-        eye.moveTo(65, 35)
-        eye.cubicTo(115, -5, 185, -5, 235, 35)
-        eye.cubicTo(185, 75, 115, 75, 65, 35)
-        p.drawPath(eye)
-        p.setPen(QPen(QColor('#2563EB'), 1.3))
-        p.drawEllipse(QPointF(150, 35), 20, 20)
-        p.setPen(QPen(QColor('#94A3B8'), 1))
-        p.drawLine(QPointF(150, 4), QPointF(150, 66))
-        p.drawLine(QPointF(112, 35), QPointF(188, 35))
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor('#2563EB'))
-        p.drawEllipse(QPointF(150, 35), 4, 4)
-
-    def _draw_pulse(self, p):
-        points = []
-        for i in range(240):
-            phase = (i / 52) % 1
-            signal = (math.exp(-((phase - .23) / .12) ** 2)
-                      + .3 * math.exp(-((phase - .53) / .1) ** 2))
-            points.append((5 + i * 1.21, 56 - 42 * signal))
-        self._curve(p, points)
+        painter.drawRoundedRect(QRectF(.5, .5, self.width() - 1, self.height() - 1), 6, 6)
+        size = self.illustration.defaultSize()
+        if size.isEmpty() or self.width() <= 18:
+            return
+        scale = min((self.width() - 18) / size.width(), (self.height() - 14) / size.height())
+        width, height = size.width() * scale, size.height() * scale
+        bounds = QRectF((self.width() - width) / 2, (self.height() - height) / 2, width, height)
+        self.illustration.render(painter, bounds)
 
 
 class ModuleCard(QFrame):
@@ -159,7 +60,11 @@ class ModuleCard(QFrame):
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setStyleSheet('''
             QFrame#modulePreviewCard { background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 8px; }
-            QFrame#modulePreviewCard:hover, QFrame#modulePreviewCard:focus { border: 1px solid #2563EB; }
+            QFrame#modulePreviewCard:hover { background: #FAFCFF; border-color: #93B9EE; }
+            QFrame#modulePreviewCard:focus { border-color: #2563EB; }
+            QFrame#modulePreviewCard QLabel#moduleArrow { color: #64748B; }
+            QFrame#modulePreviewCard:hover QLabel#moduleArrow,
+            QFrame#modulePreviewCard:focus QLabel#moduleArrow { color: #1D4ED8; }
             QFrame#modulePreviewCard QLabel { background: transparent; border: none; border-radius: 0px; }
         ''')
         layout = QVBoxLayout(self)
@@ -171,8 +76,10 @@ class ModuleCard(QFrame):
         self.title.setFont(QFont('Segoe UI', 9, QFont.Weight.Bold))
         self.title.setStyleSheet('color: #0F172A;')
         header.addWidget(self.title, 1)
-        self.status = QLabel('')
-        self.status.setVisible(False)
+        arrow = QLabel('›')
+        arrow.setObjectName('moduleArrow')
+        arrow.setFont(self.title.font())
+        header.addWidget(arrow)
         layout.addLayout(header)
         self.preview = ModulePreview(kind)
         layout.addWidget(self.preview)
@@ -180,8 +87,9 @@ class ModuleCard(QFrame):
         self.description.setFont(QFont('Segoe UI', 8))
         self.description.setStyleSheet('color: #475569;')
         self.description.setWordWrap(True)
+        self.description.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         layout.addWidget(self.description)
-        for child in (self.title, self.status, self.description):
+        for child in (self.title, arrow, self.description):
             child.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setToolTip('Открыть модуль «' + title + '». Иллюстрация интерфейса, не результат измерения.')
 
@@ -232,7 +140,7 @@ class DashboardCatalog(QScrollArea):
         body = QWidget()
         body.setStyleSheet('background: #FFFFFF;')
         columns = QHBoxLayout(body)
-        columns.setContentsMargins(0, 0, 8, 0)
+        columns.setContentsMargins(1, 0, 8, 1)
         columns.setSpacing(12)
         self.cards = []
         for title, modules, stretch in (
