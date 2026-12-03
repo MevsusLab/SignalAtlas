@@ -8,6 +8,8 @@ from PyQt6.QtWidgets import (QDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
 
 from tapping_review import TappingReviewDialog
 
+from branding import ui_font
+
 
 class MiniPatientGraphWidget(QWidget):
     def __init__(self, topology=None, parent=None):
@@ -112,14 +114,13 @@ class NewPatientDialog(QDialog):
         self.setModal(True)
         self.setStyleSheet('''
             QDialog { background: #FFFFFF; border: 1px solid #0F172A; border-radius: 8px; }
-            QLabel { color: #0F172A; font-family: 'Segoe UI'; font-size: 8.5pt; font-weight: 500; }
+            QLabel { color: #0F172A; font-size: 8.5pt; font-weight: 500; }
             QLineEdit {
                 background: #FFFFFF;
                 color: #0F172A;
                 border: 1px solid #CBD5E1;
                 padding: 4px 8px;
                 border-radius: 5px;
-                font-family: 'Segoe UI';
                 font-size: 9.5pt;
                 min-height: 28px;
             }
@@ -130,7 +131,6 @@ class NewPatientDialog(QDialog):
                 border: 1px solid #CBD5E1;
                 padding: 6px 14px;
                 border-radius: 5px;
-                font-family: 'Segoe UI';
                 font-size: 8.5pt;
                 font-weight: bold;
                 min-height: 30px;
@@ -144,7 +144,7 @@ class NewPatientDialog(QDialog):
         lay.setSpacing(6)
 
         title = QLabel('РЕГИСТРАЦИЯ ПАЦИЕНТА В ГРАФЕ')
-        title.setFont(QFont('Segoe UI', 10, QFont.Weight.Bold))
+        title.setFont(ui_font(10, QFont.Weight.Bold))
         title.setStyleSheet('color: #0F172A; padding-bottom: 4px;')
         lay.addWidget(title)
 
@@ -222,14 +222,13 @@ class PasswordPromptDialog(QDialog):
         self.setModal(True)
         self.setStyleSheet('''
             QDialog { background: #FFFFFF; border: 1px solid #0F172A; border-radius: 8px; }
-            QLabel { color: #0F172A; font-family: 'Segoe UI'; font-size: 8.5pt; }
+            QLabel { color: #0F172A; font-size: 8.5pt; }
             QLineEdit {
                 background: #FFFFFF;
                 color: #0F172A;
                 border: 1px solid #CBD5E1;
                 padding: 4px 8px;
                 border-radius: 5px;
-                font-family: 'Segoe UI';
                 font-size: 9.5pt;
                 min-height: 28px;
             }
@@ -240,7 +239,6 @@ class PasswordPromptDialog(QDialog):
                 border: 1px solid #CBD5E1;
                 padding: 6px 14px;
                 border-radius: 5px;
-                font-family: 'Segoe UI';
                 font-size: 8.5pt;
                 font-weight: bold;
                 min-height: 30px;
@@ -254,7 +252,7 @@ class PasswordPromptDialog(QDialog):
         lay.setSpacing(8)
 
         title = QLabel(f'КАРТА: {patient_label}')
-        title.setFont(QFont('Segoe UI', 9, QFont.Weight.Bold))
+        title.setFont(ui_font(9, QFont.Weight.Bold))
         lay.addWidget(title)
 
         lay.addWidget(QLabel('Введите пароль доступа к графу:'))
@@ -303,8 +301,8 @@ class PatientGraphCard(QFrame):
         self.setObjectName('patientCard')
         self.setStyleSheet('''
             QFrame#patientCard { background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 8px; }
-            QLabel { color: #0F172A; background: transparent; border: none; font-family: 'Segoe UI'; }
-            QPushButton { background: #FFFFFF; color: #1D4ED8; border: 1px solid #CBD5E1; padding: 4px 8px; border-radius: 5px; font-family: 'Segoe UI'; font-size: 8pt; font-weight: bold; }
+            QLabel { color: #0F172A; background: transparent; border: none; }
+            QPushButton { background: #FFFFFF; color: #1D4ED8; border: 1px solid #CBD5E1; padding: 4px 8px; border-radius: 5px; font-size: 8pt; font-weight: bold; }
             QPushButton:hover { border-color: #2563EB; background: #F8FAFC; }
         ''')
 
@@ -319,14 +317,14 @@ class PatientGraphCard(QFrame):
         header_row.addWidget(self.status_badge)
 
         self.name_label = QLabel()
-        self.name_label.setFont(QFont('Segoe UI', 9, QFont.Weight.Bold))
+        self.name_label.setFont(ui_font(9, QFont.Weight.Bold))
         self.name_label.setStyleSheet('color: #0F172A;')
         header_row.addWidget(self.name_label, 1)
 
         self.header_label = self.name_label
 
         self.active_badge = QLabel('АКТИВЕН')
-        self.active_badge.setStyleSheet('color: #1D4ED8; background: #EFF6FF; border: 1px solid #93C5FD; font-family: \'Segoe UI\'; font-size: 7.5pt; font-weight: bold; padding: 1px 6px; border-radius: 4px;')
+        self.active_badge.setStyleSheet('color: #1D4ED8; background: #EFF6FF; border: 1px solid #93C5FD; font-size: 7.5pt; font-weight: bold; padding: 1px 6px; border-radius: 4px;')
         header_row.addWidget(self.active_badge)
         self.layout.addLayout(header_row)
 
@@ -340,7 +338,7 @@ class PatientGraphCard(QFrame):
         locked_lay.setContentsMargins(0, 2, 0, 2)
         locked_lay.setSpacing(4)
         self.info_label = QLabel()
-        self.info_label.setFont(QFont('Segoe UI', 8))
+        self.info_label.setFont(ui_font(8))
         self.info_label.setStyleSheet('color: #64748B;')
         locked_lay.addWidget(self.info_label)
 
@@ -356,13 +354,13 @@ class PatientGraphCard(QFrame):
         unlocked_lay.setSpacing(5)
 
         self.diagnoses_label = QLabel()
-        self.diagnoses_label.setFont(QFont('Segoe UI', 8))
+        self.diagnoses_label.setFont(ui_font(8))
         self.diagnoses_label.setStyleSheet('color: #0F172A;')
         self.diagnoses_label.setWordWrap(True)
         unlocked_lay.addWidget(self.diagnoses_label)
 
         self.biomarkers_label = QLabel()
-        self.biomarkers_label.setFont(QFont('Segoe UI', 8))
+        self.biomarkers_label.setFont(ui_font(8))
         self.biomarkers_label.setStyleSheet('color: #475569;')
         self.biomarkers_label.setWordWrap(True)
         unlocked_lay.addWidget(self.biomarkers_label)
@@ -421,7 +419,7 @@ class PatientGraphCard(QFrame):
 
         if self.is_unlocked:
             self.status_badge.setText('ОТКРЫТО')
-            self.status_badge.setStyleSheet('color: #15803D; background: #DCFCE7; border: 1px solid #86EFAC; font-family: \'Segoe UI\'; font-size: 7.5pt; font-weight: bold; padding: 1px 6px; border-radius: 4px;')
+            self.status_badge.setStyleSheet('color: #15803D; background: #DCFCE7; border: 1px solid #86EFAC; font-size: 7.5pt; font-weight: bold; padding: 1px 6px; border-radius: 4px;')
             self.locked_box.hide()
             self.unlocked_box.show()
 
@@ -458,7 +456,7 @@ class PatientGraphCard(QFrame):
             self.lock_button.setVisible(summary['is_password_protected'])
         else:
             self.status_badge.setText('ЗАКРЫТО')
-            self.status_badge.setStyleSheet('color: #B91C1C; background: #FEE2E2; border: 1px solid #FCA5A5; font-family: \'Segoe UI\'; font-size: 7.5pt; font-weight: bold; padding: 1px 6px; border-radius: 4px;')
+            self.status_badge.setStyleSheet('color: #B91C1C; background: #FEE2E2; border: 1px solid #FCA5A5; font-size: 7.5pt; font-weight: bold; padding: 1px 6px; border-radius: 4px;')
             self.info_label.setText(f"Узлов сессий в графе: {s_count} | Данные и диагнозы скрыты паролем")
             self.unlocked_box.hide()
             self.locked_box.show()
@@ -522,7 +520,7 @@ class PatientCardsDrawer(QFrame):
                 border-bottom: none;
                 border-radius: 5px;
             }
-            QLabel { color: #0F172A; background: transparent; font-family: 'Segoe UI'; }
+            QLabel { color: #0F172A; background: transparent; }
             QScrollArea { background: #FFFFFF; border: none; }
             QPushButton {
                 background: #FFFFFF;
@@ -530,7 +528,6 @@ class PatientCardsDrawer(QFrame):
                 border: 1px solid #CBD5E1;
                 padding: 5px 12px;
                 border-radius: 5px;
-                font-family: 'Segoe UI';
                 font-size: 8.5pt;
                 font-weight: bold;
             }
@@ -550,7 +547,7 @@ class PatientCardsDrawer(QFrame):
         header_row = QHBoxLayout()
         header_row.setSpacing(6)
         title = QLabel('ГРАФОВАЯ КАРТОТЕКА ПАЦИЕНТОВ')
-        title.setFont(QFont('Segoe UI', 10, QFont.Weight.Bold))
+        title.setFont(ui_font(10, QFont.Weight.Bold))
         header_row.addWidget(title, 1)
 
         self.close_button = QPushButton('✕')
@@ -563,7 +560,6 @@ class PatientCardsDrawer(QFrame):
                 border: 1px solid #CBD5E1;
                 padding: 0px;
                 margin: 0px;
-                font-family: 'Segoe UI', Arial, sans-serif;
                 font-size: 13px;
                 font-weight: bold;
                 text-align: center;

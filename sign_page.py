@@ -7,6 +7,8 @@ from aac_speech import SpeechWorker
 from sign_capture import SignCaptureWorker
 from sign_engine import SignStabilizer, assets_present
 
+from branding import ui_font
+
 
 class SignPage(QWidget):
     capture_finished = pyqtSignal()
@@ -39,7 +41,7 @@ class SignPage(QWidget):
         layout.setContentsMargins(16, 12, 16, 12)
         layout.setSpacing(10)
         title = QLabel('Распознавание жестов РЖЯ')
-        title.setFont(QFont('Segoe UI', 16, QFont.Weight.DemiBold))
+        title.setFont(ui_font(16, QFont.Weight.DemiBold))
         layout.addWidget(title)
         instructions = QLabel(
             'Расположите лицо, плечи и обе руки в кадре. Покажите один жест, сделайте короткую паузу '
@@ -78,12 +80,12 @@ class SignPage(QWidget):
         suggestion = QFrame(objectName='signReading')
         suggestion_layout = QVBoxLayout(suggestion)
         suggestion_heading = QLabel('Вариант распознавания')
-        suggestion_heading.setFont(QFont('Segoe UI', 10, QFont.Weight.DemiBold))
+        suggestion_heading.setFont(ui_font(10, QFont.Weight.DemiBold))
         suggestion_layout.addWidget(suggestion_heading)
         self.word = QLabel()
         self.word.setTextFormat(Qt.TextFormat.PlainText)
         self.word.setWordWrap(True)
-        self.word.setFont(QFont('Segoe UI', 22, QFont.Weight.DemiBold))
+        self.word.setFont(ui_font(22, QFont.Weight.DemiBold))
         suggestion_layout.addWidget(self.word)
         self.score = QLabel()
         self.score.setStyleSheet('color: #475569;')
@@ -95,10 +97,10 @@ class SignPage(QWidget):
         reading.addWidget(suggestion)
 
         text_label = QLabel('Текст сообщения')
-        text_label.setFont(QFont('Segoe UI', 10, QFont.Weight.DemiBold))
+        text_label.setFont(ui_font(10, QFont.Weight.DemiBold))
         reading.addWidget(text_label)
         self.message = QPlainTextEdit()
-        self.message.setFont(QFont('Segoe UI', 13))
+        self.message.setFont(ui_font(13))
         self.message.setPlaceholderText('Добавьте распознанный жест или введите текст вручную.')
         text_label.setBuddy(self.message)
         reading.addWidget(self.message, 1)

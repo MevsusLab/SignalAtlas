@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import (QComboBox, QFileDialog, QFrame, QGraphicsRectItem, 
                             QGraphicsSimpleTextItem, QGraphicsView, QHBoxLayout, QLabel,
                             QMessageBox, QProgressBar, QPushButton, QScrollArea, QVBoxLayout, QWidget)
 
-from branding import APP_NAME, add_report_logo
+from branding import APP_NAME, add_report_logo, ui_font
 from session_diagnostics import BIOMARKERS, HYPOTHESES, MODULE_NAMES, ontology
 from patient_graph import TemporalPatientGraph
 
@@ -180,7 +180,7 @@ class KnowledgeGraphView(QGraphicsView):
                 label.setToolTip(tooltip)
             self.edges.append({'from': source, 'to': target, 'type': attrs.get('type'), 'weight': attrs.get('weight')})
         caption = 'Ожидание завершения диагностических тестов' if not result or result['status'] == 'empty' else 'Колесо: масштаб / перетаскивание: обзор / двойной щелчок: весь граф'
-        text = self.scene().addSimpleText(caption, QFont('Segoe UI', 10))
+        text = self.scene().addSimpleText(caption, ui_font(10))
         text.setBrush(QColor('#64748B'))
         text.setPos(10, 0)
         self.scene().setSceneRect(0, 0, 1090, 310)
@@ -191,7 +191,7 @@ class KnowledgeGraphView(QGraphicsView):
         self.nodes = {}
         self.edges = []
         if not history_data or not history_data.get('nodes'):
-            caption = self.scene().addSimpleText('Нет данных графа истории', QFont('Segoe UI', 10))
+            caption = self.scene().addSimpleText('Нет данных графа истории', ui_font(10))
             caption.setBrush(QColor('#64748B'))
             caption.setPos(10, 0)
             self.scene().setSceneRect(0, 0, 1090, 310)
@@ -269,7 +269,7 @@ class KnowledgeGraphView(QGraphicsView):
                 self.edges.append(edge)
 
         caption_text = 'ГРАФ ИСТОРИИ ПАЦИЕНТА: динамика сессий, биомаркеры и синдромы'
-        caption = self.scene().addSimpleText(caption_text, QFont('Segoe UI', 10))
+        caption = self.scene().addSimpleText(caption_text, ui_font(10))
         caption.setBrush(QColor('#64748B'))
         caption.setPos(10, 0)
         self.scene().setSceneRect(0, 0, 1090, 310)
@@ -308,25 +308,25 @@ class CDSSDashboard(QWidget):
         ctrl_bar.setSpacing(6)
 
         patient_lbl = QLabel('ПАЦИЕНТ:')
-        patient_lbl.setFont(QFont('Segoe UI', 8, QFont.Weight.Bold))
+        patient_lbl.setFont(ui_font(8, QFont.Weight.Bold))
         patient_lbl.setStyleSheet('color: #0F172A;')
         ctrl_bar.addWidget(patient_lbl)
 
         self.patient_combo = QComboBox()
-        self.patient_combo.setFont(QFont('Segoe UI', 8))
+        self.patient_combo.setFont(ui_font(8))
         self.patient_combo.setFixedHeight(22)
         self.patient_combo.currentIndexChanged.connect(self._on_patient_selected)
         ctrl_bar.addWidget(self.patient_combo)
 
         self.new_patient_button = QPushButton('+ НОВЫЙ ПАЦИЕНТ')
-        self.new_patient_button.setFont(QFont('Segoe UI', 8, QFont.Weight.Bold))
+        self.new_patient_button.setFont(ui_font(8, QFont.Weight.Bold))
         self.new_patient_button.setFixedHeight(22)
         self.new_patient_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.new_patient_button.clicked.connect(self._on_new_patient_clicked)
         ctrl_bar.addWidget(self.new_patient_button)
 
         self.save_session_button = QPushButton('СОХРАНИТЬ СЕССИЮ В ГРАФ')
-        self.save_session_button.setFont(QFont('Segoe UI', 8, QFont.Weight.Bold))
+        self.save_session_button.setFont(ui_font(8, QFont.Weight.Bold))
         self.save_session_button.setFixedHeight(22)
         self.save_session_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.save_session_button.setEnabled(False)
@@ -334,11 +334,11 @@ class CDSSDashboard(QWidget):
         ctrl_bar.addWidget(self.save_session_button)
         ctrl_bar.addStretch(1)
         mode_lbl = QLabel('РЕЖИМ:')
-        mode_lbl.setFont(QFont('Segoe UI', 8, QFont.Weight.Bold))
+        mode_lbl.setFont(ui_font(8, QFont.Weight.Bold))
         mode_lbl.setStyleSheet('color: #0F172A;')
         ctrl_bar.addWidget(mode_lbl)
         self.mode_button = QPushButton('ТЕКУЩИЙ СРЕЗ')
-        self.mode_button.setFont(QFont('Segoe UI', 8, QFont.Weight.Bold))
+        self.mode_button.setFont(ui_font(8, QFont.Weight.Bold))
         self.mode_button.setFixedHeight(22)
         self.mode_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.mode_button.clicked.connect(self._toggle_mode)
@@ -359,7 +359,7 @@ class CDSSDashboard(QWidget):
         bl.setContentsMargins(0, 0, 3, 0)
         bl.setSpacing(3)
         self.primary = QLabel('Ожидание завершения диагностических тестов')
-        self.primary.setFont(QFont('Segoe UI', 9, QFont.Weight.Bold))
+        self.primary.setFont(ui_font(9, QFont.Weight.Bold))
         self.primary.setStyleSheet('color: #0F172A;')
         self.score = QProgressBar()
         self.score.setRange(0, 100)
@@ -372,10 +372,10 @@ class CDSSDashboard(QWidget):
         self.evidence = QLabel()
         self.evidence.setFont(QFont('Consolas', 8))
         self.trajectory_label = QLabel('Динамика пациента: первичная сессия')
-        self.trajectory_label.setFont(QFont('Segoe UI', 8))
+        self.trajectory_label.setFont(ui_font(8))
         self.trajectory_label.setStyleSheet('color: #1E293B;')
         self.twins_label = QLabel('Графовое сходство: ожидание данных сессии')
-        self.twins_label.setFont(QFont('Segoe UI', 8))
+        self.twins_label.setFont(ui_font(8))
         self.twins_label.setStyleSheet('color: #1E293B;')
         self.action = QLabel()
         for widget in (self.primary, self.score, self.note, self.differential, self.evidence,
@@ -388,7 +388,7 @@ class CDSSDashboard(QWidget):
         scroll.setWidget(body)
         rl.addWidget(scroll, 1)
         self.export = QPushButton('СФОРМИРОВАТЬ СВОДНЫЙ PDF-ОТЧЕТ')
-        self.export.setFont(QFont('Segoe UI', 8, QFont.Weight.Bold))
+        self.export.setFont(ui_font(8, QFont.Weight.Bold))
         self.export.setCursor(Qt.CursorShape.PointingHandCursor)
         self.export.setEnabled(False)
         self.export.clicked.connect(self._export_pdf)
@@ -412,7 +412,7 @@ class CDSSDashboard(QWidget):
         layout.setContentsMargins(8, 4, 8, 4)
         layout.setSpacing(3)
         label = QLabel(title)
-        label.setFont(QFont('Segoe UI', 8, QFont.Weight.Bold))
+        label.setFont(ui_font(8, QFont.Weight.Bold))
         label.setStyleSheet('color: #0F172A;')
         label.setWordWrap(True)
         layout.addWidget(label)
@@ -510,7 +510,7 @@ class CDSSDashboard(QWidget):
             self.graph_view.scene().clear()
             self.graph_view.nodes = {}
             self.graph_view.edges = []
-            caption = self.graph_view.scene().addSimpleText('Доступ к графу истории защищен паролем. Разблокируйте карту в картотеке.', QFont('Segoe UI', 10))
+            caption = self.graph_view.scene().addSimpleText('Доступ к графу истории защищен паролем. Разблокируйте карту в картотеке.', ui_font(10))
             caption.setBrush(QColor('#DC2626'))
             caption.setPos(10, 0)
             self.graph_view.scene().setSceneRect(0, 0, 1090, 310)

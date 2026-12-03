@@ -17,7 +17,7 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal, QPoint
 from PyQt6.QtGui import QFont, QColor, QIcon, QImage, QPixmap
-from branding import ICON_FILE, LOGO_FILE
+from branding import ICON_FILE, LOGO_FILE, configure_ui_font, ui_font
 from tremor_engine import TremorEngine
 from capture_worker import ProcessCaptureWorker as CaptureWorker
 from protocol_panel import ProtocolPanel, FacialProtocolPanel, RPPGProtocolPanel, VoiceProtocolPanel, WARNING_TRANSLATIONS
@@ -81,9 +81,7 @@ AMBER = amber
 RED = red
 
 def f_sans(size=11, bold=False):
-    f = QFont("Segoe UI", size)
-    f.setBold(bold)
-    return f
+    return ui_font(size, QFont.Weight.Bold if bold else QFont.Weight.Normal)
 
 
 def f_mono(size=11, bold=False):
@@ -3415,6 +3413,7 @@ class VoicePage(QWidget):
 
 class MainWindow(QMainWindow):
     def __init__(self, patient_graph=None):
+        configure_ui_font(QApplication.instance())
         super().__init__()
         self.setWindowTitle("SignalAtlas")
         self.setWindowIcon(QIcon(str(ICON_FILE)))

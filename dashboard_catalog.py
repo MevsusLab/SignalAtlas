@@ -8,6 +8,8 @@ from PyQt6.QtSvg import QSvgRenderer
 from PyQt6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QLabel, QScrollArea,
                             QSizePolicy, QVBoxLayout, QWidget)
 
+from branding import ui_font
+
 
 SIGN_PAGE = 7
 ASSISTIVE_HOME = 8
@@ -92,7 +94,7 @@ class ModulePreview(QWidget):
         p.drawEllipse(QPointF(150, 35), 4, 4)
 
     def _draw_sign(self, p):
-        p.setFont(QFont('Segoe UI', 10))
+        p.setFont(ui_font(10))
         for x, label in ((10, 'Жест'), (110, 'Текст'), (210, 'Голос')):
             box = QRectF(x, 15, 80, 40)
             p.setPen(QPen(QColor('#CBD5E1'), 1))
@@ -128,7 +130,7 @@ class ModuleCard(QFrame):
         header = QHBoxLayout()
         header.setSpacing(6)
         self.title = QLabel(title)
-        self.title.setFont(QFont('Segoe UI', 9, QFont.Weight.Bold))
+        self.title.setFont(ui_font(9, QFont.Weight.DemiBold))
         self.title.setStyleSheet('color: #0F172A;')
         header.addWidget(self.title, 1)
         self.status = QLabel('')
@@ -137,7 +139,7 @@ class ModuleCard(QFrame):
         self.preview = ModulePreview(kind)
         layout.addWidget(self.preview)
         self.description = QLabel(description)
-        self.description.setFont(QFont('Segoe UI', 8))
+        self.description.setFont(ui_font(8))
         self.description.setStyleSheet('color: #475569;')
         self.description.setWordWrap(True)
         layout.addWidget(self.description)
@@ -203,7 +205,7 @@ class DashboardCatalog(QScrollArea):
             layout.setContentsMargins(0, 0, 0, 0)
             layout.setSpacing(8)
             heading = QLabel(title)
-            heading.setFont(QFont('Segoe UI', 9, QFont.Weight.Bold))
+            heading.setFont(ui_font(9, QFont.Weight.Bold))
             heading.setWordWrap(True)
             heading.setFixedHeight(32)
             heading.setStyleSheet('color: #1E293B; border: none;')
