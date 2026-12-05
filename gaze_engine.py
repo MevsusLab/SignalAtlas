@@ -135,6 +135,19 @@ def _corner_frame(left, right):
     return axis, np.array([-axis[1], axis[0]]), width
 
 
+def _iris_tracking_center(points, iris):
+    center = points[iris, :2]
+    # У контура MediaPipe точки идут по кругу. Обе пары противоположных
+    # точек должны давать близкий центр даже при наклоне головы.
+    rim = points[iris + 1:iris + 5, :2]
+    midpoints = (rim[:2] + rim[2:]) * 0.5
+    diameters = np.linalg.norm(rim[:2] - rim[2:], axis=1)
+    tolerance = 0.25 * diameters.min()
+    if tolerance > 0 and np.all(np.linalg.norm(midpoints - center, axis=1) <= tolerance):
+        return 0.5 * (center + midpoints.mean(axis=0))
+    return center
+
+
 def tracking_features(landmarks):
     # 4d вектор признаков: координаты зрачка и наклон носа
     points = np.asarray(landmarks, dtype=float)
@@ -144,7 +157,7 @@ def tracking_features(landmarks):
         corners = points[[inner, outer], :2]
         left, right = corners[np.argsort(corners[:, 0])]
         axis, normal, width = _corner_frame(left, right)
-        iris_point = points[iris, :2]
+        iris_point = _iris_tracking_center(points, iris)
         eyes.append([np.dot(iris_point - left, axis) / width,
                      0.5 + np.dot(iris_point - (left + right) / 2, normal) / width])
     outer = points[[left_eye[2], right_eye[2]], :2]

@@ -15,7 +15,7 @@ from PyQt6.QtWidgets import (
     QSizePolicy, QProgressBar, QTableWidget, QTableWidgetItem, QHeaderView, QComboBox,
     QFileDialog, QLineEdit, QPlainTextEdit, QScrollBar
 )
-from PyQt6.QtCore import Qt, QTimer, pyqtSignal, QPoint
+from PyQt6.QtCore import Qt, QTimer, pyqtSignal, QPoint, QEvent
 from PyQt6.QtGui import QFont, QColor, QIcon, QImage, QPixmap
 from branding import ICON_FILE, LOGO_FILE, configure_ui_font, ui_font
 from tremor_engine import TremorEngine
@@ -39,6 +39,7 @@ from gaze_engine import (DwellEngine, DwellState, GazeTargeting, fit_gaze_classi
                          CALIBRATION_ACCEPT_SECONDS, CALIBRATION_MIN_SAMPLES, HEAD_SWEEP_SECONDS)
 from aac_speech import SpeechWorker
 from phrase_graph import PhraseGraph, ROOT_WORDS
+from pain_dialogue import PainDialogue
 from motor_capture import MotorCaptureWorker, MOTOR_VIDEO_FILTER
 from motor_engine import analyze_tapping, motor_band, TAPPING_HANDS, TAPPING_PILOT_TAPS
 from motor_protocol import MotorProtocolPanel, MOTOR_DISCLAIMER
@@ -2380,7 +2381,7 @@ class DwellButton(QPushButton):
 aac_words_per_sheet = 4
 aac_grid_columns = 2
 aac_categories = [
-    ('ЭКСТРЕННАЯ ПОМОЩЬ / ПОТРЕБНОСТИ', ['ПОМОЩЬ', 'ВОДА', 'БОЛЬ', 'ТУАЛЕТ']),
+    ('ЭКСТРЕННАЯ ПОМОЩЬ / ПОТРЕБНОСТИ', ['ПОМОЩЬ', 'ВОДА', 'МНЕ БОЛЬНО', 'ТУАЛЕТ']),
     ('ОТВЕТЫ / ПОНИМАНИЕ', ['ДА', 'НЕТ', 'НЕ ПОНИМАЮ', 'ХОРОШО']),
     ('ПОЛОЖЕНИЕ / ТЕМПЕРАТУРА', ['ПЕРЕВЕРНУТЬ', 'ПОДНЯТЬ ГОЛОВУ', 'ХОЛОДНО', 'ЖАРКО']),
     ('КОМФОРТ / ОКРУЖЕНИЕ', ['ДУШНО', 'ЧЕШЕТСЯ', 'СВЕТ', 'ОЧКИ']),
@@ -2449,6 +2450,10 @@ class AACPage(QWidget):
         self.is_predictive = False
         self.predictive_context = None
         self.root_words = tuple(ROOT_WORDS)
+        self.pain = None
+        self.assisted = False
+        self.pain_release_target = None
+        self.saved_output = ''
         self.dwell_engine = DwellEngine()
         self.speech = SpeechWorker()
         self.speech_error = ''
@@ -2468,6 +2473,9 @@ class AACPage(QWidget):
         header.addWidget(title)
         header.addStretch()
         self.badge = make_status_badge('IDLE', TEXT_MUTED)
+        self.helper_button = cmd_button('С помощником', primary=False)
+        self.helper_button.clicked.connect(self._toggle_assistance)
+        self.helper_button.hide()
         header.addWidget(self.badge)
         layout.addLayout(header)
         self.guidance = QLabel('Калибровка нужна для привязки взгляда к экрану. Сидите неподвижно и следуйте подсказкам.')
@@ -2522,6 +2530,7 @@ class AACPage(QWidget):
         self.btn_clear.clicked.connect(self._on_clear_clicked)
         output_buttons.addWidget(self.btn_speak)
         output_buttons.addWidget(self.btn_clear)
+        output_buttons.addWidget(self.helper_button)
         output_layout.addLayout(output_buttons)
         top.addWidget(output_panel, 1)
         layout.addLayout(top, 1)
@@ -2562,6 +2571,11 @@ class AACPage(QWidget):
         grid_layout.addWidget(self.matrix, 1)
         self._set_category(0)
         self.category_label.freeze_size_hint()
+        for button in self._calibration_buttons():
+            button.installEventFilter(self)
+            button.setStyleSheet(button.styleSheet() + """
+                QPushButton[helperMode="true"]:focus { border: 3px solid #1859D1; }
+            """)
         layout.addWidget(self.grid_panel, 2)
 
     # ------------------------------------------------------------------ session
@@ -2619,6 +2633,8 @@ class AACPage(QWidget):
         return rectangles
 
     def _begin_calibration_state(self):
+        if self.assisted:
+            self._toggle_assistance()
         if self.is_predictive:
             self._set_category(self.category_index)
         count = len(self._calibration_buttons())
@@ -2863,7 +2879,11 @@ class AACPage(QWidget):
             self._show_gaze_guidance(sample.get('message', ''))
 
     def _show_gaze_guidance(self, message):
-        if self.calibration_model is None:
+        if self.assisted:
+            message = 'Помощник читает варианты. Стрелки — выбор, Enter — подтвердить после сигнала.'
+        elif self.pain is not None and self.calibration_model is not None and self.latest_features is None:
+            message = 'Пауза. Просьба сохранена. Можно продолжить взглядом или с помощником.'
+        elif self.calibration_model is None:
             message = 'Нажмите «КАЛИБРОВАТЬ ВЗГЛЯД», чтобы выбирать кнопки взглядом.'
         text = ' '.join(part for part in (message, self.calibration_warning, self.speech_error) if part)
         if self.guidance.text() != text:
@@ -2877,18 +2897,27 @@ class AACPage(QWidget):
 
     def _lose_gaze(self):
         self._clear_gaze()
+        self.pain_release_target = None
         self._reset_dwell()
+        if self.pain is not None:
+            self._show_gaze_guidance('')
 
     # --------------------------------------------------------------- selection
 
     def _update_selection(self, features, timestamp):
-        if self.calibration_active or self.calibration_model is None:
+        if (self.calibration_active or self.calibration_model is None or self.assisted
+                or (self.pain is not None and features is None)):
+            self.pain_release_target = None
             self._reset_dwell()
             return
         buttons = self._calibration_buttons()
         rectangles = self._target_rectangles()
         current = buttons.index(self.dwell_engine.target) if self.dwell_engine.target in buttons else None
         index = None if features is None else self.calibration_model.classify(features, current)
+        if self.pain_release_target is not None:
+            if index is not None and buttons[index] is self.pain_release_target:
+                return
+            self.pain_release_target = None
         point = None
         if index is not None and buttons[index] in rectangles:
             # целимся в центр кнопки с запасом
@@ -2903,6 +2932,8 @@ class AACPage(QWidget):
         self.dwell_display.set_value(str(update.elapsed_ms if update.state == DwellState.DWELLING else 0))
         if update.triggered is not None:
             self._activate_target(update.triggered)
+            if self.pain is not None:
+                self.pain_release_target = update.triggered
             update.triggered.flash()
 
     def _reset_dwell(self):
@@ -2925,6 +2956,21 @@ class AACPage(QWidget):
             self._select_word(self.card_buttons.index(button))
 
     def _change_category(self, delta):
+        if self.pain is not None:
+            if self.calibration_active:
+                return
+            if (self.pain.step == 'area' and delta < 0) or (self.pain.step != 'area' and delta > 0):
+                self._end_pain()
+            elif delta < 0:
+                self.pain.back()
+                self._render_pain()
+            else:
+                self.pain.area_page = 1 - self.pain.area_page
+                self._render_pain()
+            return
+        if delta > 0 and self.predictive_context == 'БОЛЬ' and not self.calibration_active:
+            self._start_pain(announce=False)
+            return
         index = (self.category_index if self.is_predictive and delta < 0
                  else (self.category_index + delta) % len(aac_categories))
         self._set_category(index)
@@ -2950,6 +2996,7 @@ class AACPage(QWidget):
         self.is_predictive = False
         self.predictive_context = None
         self.previous_button.setText('< ПРЕДЫДУЩАЯ КАТЕГОРИЯ')
+        self.next_button.setText('СЛЕДУЮЩАЯ КАТЕГОРИЯ >')
         self.category_index = index % len(aac_categories)
         category, words = aac_categories[self.category_index]
         self.category_label.setText(f'КАТЕГОРИЯ [{self.category_index + 1} / {len(aac_categories)}]: {category}')
@@ -2960,7 +3007,21 @@ class AACPage(QWidget):
         self._refresh_calibration_warning()
 
     def _select_word(self, index):
+        if self.pain is not None:
+            if self.calibration_active:
+                return
+            phrase = self.pain.choose(index)
+            if phrase:
+                self.pain.last_message = phrase
+                if phrase == 'Остановись.':
+                    self.speech.cancel()
+                self._speak(phrase)
+            self._render_pain()
+            return
         word = self.card_buttons[index].text()
+        if word == 'МНЕ БОЛЬНО':
+            self._start_pain()
+            return
         if not self.phrase_graph.has_word(word):
             return
         current = self.output.toPlainText()
@@ -2975,6 +3036,7 @@ class AACPage(QWidget):
             return
         self.is_predictive = True
         self.predictive_context = word
+        self.next_button.setText('УТОЧНИТЬ БОЛЬ' if word == 'БОЛЬ' else 'СЛЕДУЮЩАЯ КАТЕГОРИЯ >')
         self._show_predictions(word)
 
     def _show_predictions(self, word):
@@ -2988,7 +3050,82 @@ class AACPage(QWidget):
         self._refresh_calibration_warning()
         self._context_cooldown()
 
+    def _start_pain(self, *, announce=True):
+        if self.pain is not None or self.calibration_active:
+            return
+        self.saved_output = self.output.toPlainText()
+        self.output.setFont(f_sans(18, True))
+        self.pain = PainDialogue()
+        self.is_predictive = False
+        self.predictive_context = None
+        self.helper_button.show()
+        self.btn_clear.setText('В карточки')
+        if announce:
+            self._speak(self.pain.last_message)
+        self._render_pain()
+
+    def _render_pain(self):
+        title, previous, following, cards = self.pain.controls()
+        self.category_label.setText(self.pain.region + ' · Сторона' if self.pain.step == 'side' else title)
+        self.previous_button.setText(previous)
+        self.next_button.setText(following)
+        for button, label in zip(self.card_buttons, cards):
+            button.setText(label)
+        reviewing = self.pain.step == 'review'
+        self.output.setPlainText(self.pain.draft if reviewing else self.pain.last_message)
+        self.btn_speak.setText('Сказать' if reviewing else 'Повторить')
+        self._context_cooldown()
+        if self.assisted:
+            self.guidance.setText('Помощник читает варианты. Стрелки — выбор, Enter — подтвердить после сигнала.')
+        self._refresh_calibration_warning()
+
+    def _end_pain(self):
+        if self.assisted:
+            self._toggle_assistance()
+        self.pain = None
+        self.pain_release_target = None
+        self.output.setFont(f_mono(13, True))
+        self.output.setPlainText(self.saved_output)
+        self.helper_button.hide()
+        self.btn_clear.setText('ОЧИСТИТЬ')
+        self.btn_speak.setText('ПРОИЗНЕСТИ')
+        self._set_category(self.category_index)
+        self._context_cooldown()
+
+    def _toggle_assistance(self):
+        if self.pain is None or self.calibration_active:
+            return
+        self.assisted = not self.assisted
+        self.pain_release_target = None
+        self.helper_button.setText('Вернуть взгляд' if self.assisted else 'С помощником')
+        for button in self._calibration_buttons():
+            button.setProperty('helperMode', self.assisted)
+            button.style().unpolish(button)
+            button.style().polish(button)
+        self._render_pain()
+        if self.assisted:
+            self.card_buttons[0].setFocus()
+        else:
+            self._show_gaze_guidance('Для выбора снова удерживайте взгляд на карточке.')
+
+    def eventFilter(self, watched, event):
+        if self.assisted and event.type() == QEvent.Type.KeyPress:
+            buttons = [*self.card_buttons, self.previous_button, self.next_button]
+            key = event.key()
+            if key in (Qt.Key.Key_Right, Qt.Key.Key_Down, Qt.Key.Key_Left, Qt.Key.Key_Up):
+                direction = 1 if key in (Qt.Key.Key_Right, Qt.Key.Key_Down) else -1
+                buttons[(buttons.index(watched) + direction) % len(buttons)].setFocus()
+                return True
+            if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+                if not event.isAutoRepeat():
+                    watched.click()
+                return True
+        return super().eventFilter(watched, event)
+
     def _on_clear_clicked(self):
+        if self.pain is not None:
+            self._end_pain()
+            return
         self.output.clear()
         self.speech.cancel()
         self._set_category(self.category_index)
@@ -3000,6 +3137,9 @@ class AACPage(QWidget):
             self._context_cooldown()
 
     def _speak_output(self):
+        if self.pain is not None and self.pain.step == 'review':
+            self._select_word(0)
+            return
         text = self.output.toPlainText().strip()
         if text:
             self._speak(text)
