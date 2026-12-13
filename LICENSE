@@ -1,38 +1,21 @@
-All Rights Reserved
+MIT License
 
-Copyright (c) 2026 MevsusLab Andrey Goncharov (Гончаров Андрей),SilEdge Nikita Silin (Силин Никита) / SignalAtlas
+Copyright (c) 2026 MevsusLab Andrey Goncharov (Гончаров Андрей), SilEdge Nikita Silin (Силин Никита) / SignalAtlas
 
-All rights are reserved. No license or other rights to use, copy, modify,
-distribute, sublicense, or sell this software or its documentation are granted
-without prior written permission from the copyright holder, except as required
-by applicable law.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-Все права защищены. Никакие права на использование, копирование, изменение,
-распространение, сублицензирование или продажу данного программного
-обеспечения и сопутствующей документации не предоставляются без
-предварительного письменного разрешения правообладателя, за исключением
-случаев, предусмотренных применимым законодательством.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-================================================================================
-MEDICAL & RESEARCH DISCLAIMER / МЕДИЦИНСКОЕ ПРЕДУПРЕЖДЕНИЕ
-================================================================================
-
-1. English:
-The "SignalAtlas" software suite is an educational, scientific, and research
-prototype developed for contactless neurological biomarker quantification,
-clinical decision support (CDSS) modeling, and assistive communication (AAC).
-It is NOT a certified medical device and is NOT intended to replace professional
-medical advice, clinical diagnosis, or treatment by a qualified healthcare
-provider. All calculated metrics, spectral parameters, and graph-based syndrome
-hypotheses are provided strictly for informational and research purposes.
-
-2. Русский:
-Программный комплекс «SignalAtlas» является образовательным и
-научно-исследовательским прототипом, предназначенным для бесконтактной оценки
-неврологических биомаркеров, моделирования поддержки принятия клинических
-решений (CDSS) и вспомогательной коммуникации (AAC). Он НЕ является
-сертифицированным медицинским изделием и НЕ предназначен для замены
-профессиональной медицинской консультации, клинической диагностики или лечения
-у квалифицированного медицинского специалиста. Все рассчитанные показатели,
-спектральные параметры и гипотезы о синдромах на основе графов предоставляются
-исключительно для информационных и исследовательских целей.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
